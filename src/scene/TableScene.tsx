@@ -9,7 +9,7 @@ import { BallMesh } from './BallMesh'
 import { RacketMesh } from './RacketMesh'
 import { TableMesh } from './TableMesh'
 import { Effects, type Impacts } from './Effects'
-import { Studio } from './Studio'
+import { Arenas } from './Arenas'
 import { disposeTextures } from './textures'
 
 import type { MotionSession } from '../vision/motionSession'
@@ -98,8 +98,8 @@ function World({ game, motionSession, preferences, impacts, reduced, onLoss, onR
   return <>
     <PerspectiveCamera ref={cam} makeDefault manual near={0.04} far={26} />
     <hemisphereLight args={['#e9f1ff', '#626a78', 1.56]} />
-    <directionalLight position={[-1.8, 4.2, 3]} color="#fffdfa" intensity={2.55} />
-    <Studio />
+    <directionalLight position={[-1.8, 4.2, 3]} color={preferences.arena === 'Training Hall' ? '#ffebd3' : preferences.arena === 'Night Rooftop' ? '#dce6ff' : '#fffdfa'} intensity={2.55} />
+    <Arenas arena={preferences.arena} />
     <TableMesh theme={preferences.theme} />
     <group ref={player}><RacketMesh color={preferences.color} /></group>
     <group ref={ai}><RacketMesh color={preferences.color === 'crimson' ? 'carbon' : 'crimson'} /></group>

@@ -45,7 +45,7 @@ export function GameHud({ session, state: s, pause, rematch, exit, settings, sum
         <IconButton onClick={practice ? summary : exit} label={practice ? 'End rally' : 'Exit match'}>{practice ? <Check /> : <LogOut />}</IconButton>
       </div>
     </header>
-    <div className="hud-meta">{workout ? workout.plan.mode === 'Ball Machine' ? workout.plan.target ? 'Coach target' : workout.plan.drill : workout.plan.mode : s.config.difficulty}<span>·</span>{practice ? 'Practice' : deuce ? s.score.ai === s.score.player ? 'Deuce' : 'Advantage ' + (s.score.ai > s.score.player ? 'AI' : 'You') : 'First to ' + s.config.length}</div>
+    <div className="hud-meta">{workout ? workout.plan.mode === 'Ball Machine' ? workout.plan.target ? 'Coach target' : workout.plan.drill : workout.plan.mode : s.config.difficulty + ' ' + (s.config.style ?? '')}<span>·</span>{practice ? 'Practice' : deuce ? s.score.ai === s.score.player ? 'Deuce' : 'Advantage ' + (s.score.ai > s.score.player ? 'AI' : 'You') : 'First to ' + s.config.length}</div>
     <div className="telemetry">
       {!practice && <div><b>{s.rally}</b> Rally</div>}
       <div><motion.b key={s.speed + '-' + s.rally} initial={s.speed > 28 ? { scale: 1.25, color: '#ff565b' } : false}

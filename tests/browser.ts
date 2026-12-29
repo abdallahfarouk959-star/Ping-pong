@@ -35,6 +35,22 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await page.waitForTimeout(950)
   await shot(page, 'landing')
+  await click('Settings')
+  for (const [arena, id] of [['Training Hall', 'hall'], ['Night Rooftop', 'roof'], ['Dark Studio', 'studio']]) {
+    await click(arena)
+    if (id !== 'studio') {
+      await click('Close')
+      await page.waitForTimeout(750)
+      await shot(page, id)
+      await click('Settings')
+    }
+  }
+  await click('Table-Level (Real)')
+  await click('Close')
+  await click('Start Match')
+  await page.getByText('Click or Space to serve').waitFor()
+  await shot(page, 'level')
+  await click('Exit match')
   if (process.env.TEST_VISION) {
     for (const offline of [false, true]) {
       await context.setOffline(offline)

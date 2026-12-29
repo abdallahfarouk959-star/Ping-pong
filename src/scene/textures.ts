@@ -1,6 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { GAME_BRAND, RUBBER } from '../core/constants'
-import type { Colorway } from '../core/types'
+import type { Colorway, Theme } from '../core/types'
 
 type Context = CanvasRenderingContext2D
 const cache = new Map<string, CanvasTexture>()
@@ -43,9 +43,9 @@ function logo(ctx: Context, x: number, y: number, size: number, fill: string) {
 export function rubber(color: Colorway) {
   return texture(color, 512, 512, c => {
     const g = c.createLinearGradient(80, 0, 220, 512)
-    g.addColorStop(0, color === 'carbon' ? '#26282C' : '#ec1017')
+    g.addColorStop(0, { carbon: '#26282C', crimson: '#ec1017', jade: '#17a67b', ivory: '#fffaf2' }[color])
     g.addColorStop(0.64, RUBBER[color])
-    g.addColorStop(1, color === 'carbon' ? '#0e0f11' : '#A0060B')
+    g.addColorStop(1, { carbon: '#0e0f11', crimson: '#A0060B', jade: '#004937', ivory: '#b3a986' }[color])
     c.fillStyle = g
     c.fillRect(0, 0, 512, 512)
     for (const [i, col] of ['#ffffff1e', '#00000035'].entries()) {
@@ -122,9 +122,9 @@ export function band() {
     }
   })
 }
-export function tabletop(theme: 'slate' | 'navy') {
+export function tabletop(theme: Theme) {
   return texture(theme, 1024, 1024, c => {
-    c.fillStyle = theme === 'navy' ? '#14263c' : '#17222d'
+    c.fillStyle = { slate: '#17222d', navy: '#102c56', emerald: '#064437' }[theme]
     c.fillRect(0, 0, 1024, 1024)
     const light = c.createRadialGradient(292, 124, 12, 292, 124, 866)
     light.addColorStop(0, '#7a99b551'); light.addColorStop(0.39, '#6f93b438'); light.addColorStop(1, '#26486500')

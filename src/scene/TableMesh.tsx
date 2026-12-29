@@ -1,5 +1,6 @@
 import { DoubleSide } from 'three'
 import { HALF_L, HALF_W, TABLE } from '../core/constants'
+import type { Theme } from '../core/types'
 import { net, shadow, tabletop, wordmark } from './textures'
 
 type Triple = [number, number, number]
@@ -15,7 +16,7 @@ function Mark({ x, z, angle }: { x: number; z: number; angle: number }) {
   </mesh>
 }
 const { top, length, width } = TABLE
-export function TableMesh({ theme }: { theme: 'slate' | 'navy' }) {
+export function TableMesh({ theme }: { theme: Theme }) {
   return <group>
     <mesh position-y={top} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[width, length]} />

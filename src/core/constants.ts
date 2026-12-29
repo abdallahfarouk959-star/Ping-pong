@@ -7,5 +7,5 @@ export const RADIUS = 0.02
 export const BASELINE = 1.49
 export const STEP = 1 / 240
 export const AIR = { gravity: 9.81, drag: 0.115, magnus: 0.0055, decay: 0.32 }
-export const RUBBER = { crimson: '#D80810', carbon: '#141517' } as const
+export const RUBBER = { crimson: '#D80810', carbon: '#141517', jade: '#09745B', ivory: '#F1E8D4' } as const
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi))

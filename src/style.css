@@ -86,7 +86,18 @@ h1 b { color: var(--hot); font-weight: inherit }
 .Orange { background: #ff7a1a }
 .White { background: #f5f6f7 }
 .slate { background: #17222d }
-.navy { background: #14263c }
+.navy { background: #102c56 }
+.jade { background: #09745b }
+.ivory { background: #f1e8d4 }
+.emerald { background: #064437 }
+.choice[aria-label="Playstyle"] button { font-size: clamp(10px, .85vw, 12px); padding-inline: 3px }
+.choice[aria-label="Playstyle"] button:first-child { flex: 1.24 }
+.mode-actions { display: flex; gap: 8px }
+.drawer .choice:is([aria-label="Table"], [aria-label="Arena"], [aria-label="Paddle color"]) { height: auto; display: grid; grid-auto-rows: 36px }
+.drawer .choice[aria-label="Paddle color"] { grid-template-columns: 1fr 1fr }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 18px }
+.badges li { border: var(--hair); padding: 6px 9px; border-radius: 8px; color: #9aa4b0; font-size: 12px }
+.badges li[data-earned=true] { background: #164139; color: #8ceed2; border-color: #28765d }
 .primary, .secondary { width: 100%; height: clamp(48px, 6.65vh, 62px); border-radius: 10px; font-weight: 620; font-size: 15px; gap: 12px }
 .primary { background: var(--accent); color: white; box-shadow: inset 0 1px 0 #ffffff30, 0 6px 24px #d8081014 }
 .primary svg { width: 20px; height: 20px; transition: translate .25s }

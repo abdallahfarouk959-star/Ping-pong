@@ -5,6 +5,7 @@ import type { GameEvent, InputMode } from './core/types'
 import { WorkoutSession, type WorkoutPlan } from './core/workout'
 import { Impacts } from './scene/Effects'
 import { readRecords, record, save, type Preferences } from './storage/preferences'
+import { progressAfter, readProgress, saveProgress } from './storage/progression'
 import { saveWorkout } from './storage/workoutLog'
 import { MotionSession } from './vision/motionSession'
 
@@ -15,6 +16,7 @@ export class StudioSession {
   readonly game = new GameEngine(this.input, e => this.event(e))
   readonly motion: MotionSession
   records = readRecords()
+  progress = readProgress()
   private provider: InputProvider = this.input
   private kind: InputMode = 'pointer'
   private plan?: WorkoutPlan
@@ -33,6 +35,10 @@ export class StudioSession {
       this.records = record(this.records, s, event.kind === 'finish')
       save('records', this.records)
       const w = this.game.workout
+      if (event.kind === 'finish') {
+        this.progress = progressAfter(this.progress, s, w)
+        saveProgress(this.progress)
+      }
       if (w && event.kind === 'finish' && w.stats.active > 0) {
         saveWorkout({ ...w.stats, longest: s.stats.longest, mode: w.plan.mode, at: Date.now() })
       }
@@ -48,7 +54,7 @@ export class StudioSession {
     this.audio.unlock()
     this.reset()
     this.game.setInput(provider)
-    this.game.start({ mode: plan ? 'rally' : p.mode, difficulty: p.difficulty, color: p.color, length: p.length,
+    this.game.start({ mode: plan ? 'rally' : p.mode, difficulty: p.difficulty, color: p.color, length: p.length, style: p.style,
       input: kind, pace: p.pace }, false, plan && new WorkoutSession(plan))
   }
   rematch(p: Preferences) { this.start(p, this.provider, this.kind, this.plan) }

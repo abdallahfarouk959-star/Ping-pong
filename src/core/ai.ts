@@ -38,13 +38,33 @@ export class Opponent implements OpponentController {
     const sharp = profile.pace > 6 && !practice
     const playerX = s.player.position.x
     const direction = sharp && Math.abs(playerX) > 0.16 ? -Math.sign(playerX) : this.random() < 0.5 ? -1 : 1
-    return {
+    const shot: Shot = {
       x: direction * profile.spread * (0.32 + this.random() * 0.68) * (practice ? 0.6 : 1),
       depth: 0.79 + this.random() * 0.26,
       pace: profile.pace * (0.94 + this.random() * 0.12) + (sharp && s.ball.position.y > 1.12 ? 2 : 0),
       spinX: profile.spin * (this.random() < (sharp ? 0.24 : 0.07) ? -0.58 : 1),
       spinY: (this.random() - 0.5) * profile.spin * 0.6,
     }
+    switch (s.config.style) {
+      case 'Looper':
+        shot.spinX = Math.min(430, 118 + profile.spin * 1.37)
+        shot.pace = profile.pace * (s.ball.position.y > 1.1 ? 1.32 : 1.07)
+        shot.depth = 1.03 + this.random() * 0.19
+        break
+      case 'Chopper':
+        shot.spinX = -Math.min(265, 62 + profile.spin * 0.88)
+        shot.pace = profile.pace * 0.77
+        shot.depth = 0.58 + 0.29 * this.random()
+        shot.x *= 0.78
+        break
+      case 'Blocker':
+        shot.x = (playerX ? -Math.sign(playerX) : direction) * (0.26 + 0.64 * profile.spread) * (practice ? 0.74 : 1)
+        shot.spinX = profile.spin * 0.19
+        shot.spinY *= 0.25
+        shot.pace = profile.pace * 1.04 + Math.min(0.72, Math.abs(s.ball.velocity.z) * 0.08)
+        shot.depth = 0.86 + this.random() * 0.12
+    }
+    return shot
   }
 
   reset() {

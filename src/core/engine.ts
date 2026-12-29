@@ -7,7 +7,7 @@ import type { Sweep } from './physics'
 import { bounce, crossed, fault, matchWon, opposite, out, serverAt, sign } from './rules'
 import type { GameEvent, GameState, InputSample, MatchConfig, PaddleState, Side, SoundEvent } from './types'
 
-export const defaultConfig: MatchConfig = { mode: 'match', difficulty: 'Club', color: 'crimson', length: 11 }
+export const defaultConfig: MatchConfig = { mode: 'match', difficulty: 'Club', color: 'crimson', length: 11, style: 'All-Rounder' }
 function paddle(z: number): PaddleState {
   return { position: vector(0, 1, z), previous: vector(0, 1, z), velocity: vector(), tilt: 0, stroke: 0 }
 }
@@ -58,7 +58,10 @@ export class GameEngine {
   private change() { this.emit({ kind: 'change' }) }
   private impact(kind: SoundEvent['kind']) {
     const { position: { x, z }, spin, velocity } = this.state.ball
-    this.emit({ kind, x, z, speed: length(velocity), spin: length(spin) })
+    const s = this.state
+    const matchPoint = s.config.mode === 'match' && !matchWon(s) && s.score.ai !== s.score.player &&
+      Math.max(s.score.player, s.score.ai) >= s.config.length - 1
+    this.emit({ kind, x, z, speed: length(velocity), spin: length(spin), brush: -spin.x * sign(s.hitter), matchPoint })
   }
 
   start(config: MatchConfig, demo = false, workout?: WorkoutSession) {
@@ -237,6 +240,8 @@ export class GameEngine {
     }
     if (s.phase === 'live' && !returning) this.opponent.update(s.ball, profile, dt)
     track(s.player, x, y, 6.8, dt)
+    const blocking = !s.demo && !this.workout && s.config.style === 'Blocker' && !s.serving
+    s.ai.position.z = blocking ? -1.39 : -BASELINE
     track(s.ai, this.opponent.x, this.opponent.y, s.demo ? 3 : this.workout ? 4.4 : profile.speed, dt)
   }
 

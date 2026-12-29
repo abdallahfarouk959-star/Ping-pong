@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, Hand, MousePointer2, Play, Zap } from 'lucide-react'
+import { arenas, colors, themes } from '../core/types'
+import { achievements, type Progression } from '../storage/progression'
+import { ActivityChart } from './WorkoutHud'
 import { cameras, eyeHeights } from '../scene/camera'
 import { difficulties, type Preferences, type Records } from '../storage/preferences'
 import type { Modify } from './LandingOverlay'
@@ -27,10 +30,11 @@ interface Props {
   settings: Preferences
   update: Modify
   data: Records
+  progress: Progression
   reset: Action
   close: Action
 }
-export function SettingsDrawer({ help, motion: active, settings: p, update, data, reset, close }: Props) {
+export function SettingsDrawer({ help, motion: active, settings: p, update, data, progress, reset, close }: Props) {
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -55,8 +59,11 @@ export function SettingsDrawer({ help, motion: active, settings: p, update, data
         <h3>Eye height · Table-Level</h3>
         <Choice label="Eye height" values={eyeHeights} selected={p.eyeHeight} select={eyeHeight => update({ eyeHeight })}
           render={v => (v === 160 ? 'Short' : v === 175 ? 'Standard' : 'Tall') + ' · ' + v} />
+        <h3>Arena</h3><Choice label="Arena" values={arenas} selected={p.arena} select={arena => update({ arena })} />
+        <h3>Paddle</h3><Choice label="Paddle color" values={colors} selected={p.color} select={color => update({ color })}
+          render={v => <><i className={'swatch ' + v} />{v[0].toUpperCase() + v.slice(1)}</>} />
         <h3>Ball</h3><Choice label="Ball" values={['White','Orange'] as const} selected={p.ball} select={ball => update({ ball })} render={v => <><i className={'swatch ' + v} />{v}</>} />
-        <h3>Table</h3><Choice label="Table" values={['slate','navy'] as const} selected={p.theme} select={theme => update({ theme })} render={v => <><i className={'swatch ' + v} />{v === 'slate' ? 'Slate' : 'Navy'}</>} />
+        <h3>Table</h3><Choice label="Table" values={themes} selected={p.theme} select={theme => update({ theme })} render={v => <><i className={'swatch ' + v} />{{ slate: 'Tournament Slate', navy: 'Deep Navy', emerald: 'Club Emerald' }[v]}</>} />
         <div className="toggles">
           <Toggle name="Paddle cursor" value={p.cursor} change={() => update({ cursor: !p.cursor })} />
           <Toggle name="Sound" value={p.sound} change={() => update({ sound: !p.sound })} />
@@ -69,6 +76,10 @@ export function SettingsDrawer({ help, motion: active, settings: p, update, data
           {difficulties.map(d => <div key={d}><dt>{d}</dt><dd>{data.results[d][0]} W · {data.results[d][1]} L</dd></div>)}
         </dl>
         <button className="quiet" onClick={reset}>Reset records</button>
+        <h3>Achievements · {progress.earned.length} / {Object.keys(achievements).length}</h3>
+        <ul className="badges">{Object.entries(achievements).map(([key, value]) => <li key={key}
+          data-earned={progress.earned.some(b => b === key)}>{value}</li>)}</ul>
+        <ActivityChart />
       </>}
     </motion.aside>
   </motion.div>

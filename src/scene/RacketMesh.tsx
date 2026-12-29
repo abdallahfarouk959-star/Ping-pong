@@ -66,7 +66,7 @@ export function RacketMesh({ color }: { color: Colorway }) {
     </mesh>)}
     {[1, -1].map(side => <group key={side} rotation-y={side === 1 ? 0 : Math.PI}>
       <mesh geometry={meshes.rubber} position-z={0.0028}>
-        <meshPhysicalMaterial map={rubber(side === 1 ? color : color === 'crimson' ? 'carbon' : 'crimson')}
+        <meshPhysicalMaterial map={rubber(side === 1 ? color : color === 'carbon' ? 'crimson' : 'carbon')}
           bumpMap={noise()} bumpScale={0.00021} specularIntensity={0.15} roughness={0.58} />
       </mesh>
       <mesh geometry={meshes.grip} position-z={0.0054}>

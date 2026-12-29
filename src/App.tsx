@@ -4,6 +4,9 @@ import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
 import { CircleHelp, MousePointer2, Settings, Volume2, VolumeX } from 'lucide-react'
 import { StudioSession } from './session'
 import { touchOffset } from './core/input'
+import { dailyDrill } from './storage/progression'
+import { defaultPlan, type WorkoutPlan } from './core/workout'
+import { DrillsPanel } from './components/DrillsPanel'
 import { CalibrationView } from './components/CalibrationView'
 import { TouchCursor } from './components/TouchlessButton'
 import { clamp } from './core/constants'
@@ -20,7 +23,8 @@ import { Brand, IconButton } from './components/ui'
 export default function App() {
   const reduced = !!useReducedMotion()
   const [settings, setSettings] = useState(readSettings)
-  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | null>(null)
+  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | 'drills' | null>(null)
+  const [plan, setPlan] = useState<WorkoutPlan>()
   const [lost, setLost] = useState(false)
   const [, redraw] = useReducer(n => n + 1, 0)
   const [session] = useState(() => new StudioSession(redraw))
@@ -35,6 +39,13 @@ export default function App() {
     if (patch.sound === true) { audio.setMuted(false); audio.unlock() }
     if (patch.pace !== undefined) s.config.pace = patch.pace
     setSettings(old => ({ ...old, ...patch }))
+  }
+  const setup = (next?: WorkoutPlan) => { audio.unlock(); setPlan(next); showDrawer('motion') }
+  const daily = () => {
+    const challenge = dailyDrill()
+    if (challenge.id === 'hiit') return setup({ ...defaultPlan, mode: 'HIIT Drills', rounds: 3 })
+    const next: Preferences = challenge.id === 'club' ? { ...settings, mode: 'match', style: 'Chopper', difficulty: 'Club' } : { ...settings, mode: 'rally' }
+    setSettings(next); showDrawer(null); session.start(next)
   }
   const start = () => session.rematch(settings)
   const exit = () => session.exit()
@@ -114,16 +125,18 @@ export default function App() {
           </div>
         </header>}
         <AnimatePresence>
-          {s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => { audio.unlock(); showDrawer('motion') }} /> :
+          {s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => setup()} drills={() => showDrawer('drills')} /> :
             s.phase === 'gameover' ? <MatchSummary key="summary" session={session} state={s} rematch={start} exit={exit} /> :
             <GameHud key="hud" session={session} state={s} pause={pause} rematch={start} exit={exit} settings={openSettings} summary={() => game.finish()} panel={!!drawer} />}
         </AnimatePresence>
       </div>
       <AnimatePresence>{(drawer === 'settings' || drawer === 'help') && <SettingsDrawer help={drawer === 'help'} settings={settings}
-        motion={activeMotion} update={update} data={session.records} reset={() => {
+        motion={activeMotion} update={update} data={session.records} progress={session.progress} reset={() => {
           session.records = emptyRecords(); save('records', session.records); redraw()
         }} close={closeDrawer} />}</AnimatePresence>
-      {drawer === 'motion' && <CalibrationView motion={motion} pace={settings.pace} setPace={pace => update({ pace })}
+      {drawer === 'drills' && <DrillsPanel progress={session.progress} daily={daily} close={closeDrawer}
+        practice={() => setup({ ...defaultPlan, mode: 'Ball Machine' })} />}
+      {drawer === 'motion' && <CalibrationView initial={plan} motion={motion} pace={settings.pace} setPace={pace => update({ pace })}
         close={closeDrawer} play={(provider, plan) => { showDrawer(null); session.start(settings, provider, 'motion', plan) }}
         mouse={plan => { showDrawer(null); session.start(settings, input, 'pointer', plan) }} />}
       {activeMotion && !drawer && <TouchCursor motion={motion} />}

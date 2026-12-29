@@ -1,5 +1,6 @@
 import { Cpu, Infinity as Loop, Mouse } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { playstyles } from '../core/types'
 import { SUBTITLE } from '../core/constants'
 import { difficulties, type Preferences } from '../storage/preferences'
 import { Choice, Primary, ease, type Action } from './ui'
@@ -9,7 +10,7 @@ const reveal = {
   show: { opacity: 1, y: 0, transition: { duration: 0.62, ease } },
 }
 export type Modify = (patch: Partial<Preferences>) => void
-export function LandingOverlay({ settings: p, update, start, workout }: { settings: Preferences; update: Modify; start: Action; workout: Action }) {
+export function LandingOverlay({ settings: p, update, start, workout, drills }: { settings: Preferences; update: Modify; start: Action; workout: Action; drills: Action }) {
   const rally = p.mode === 'rally'
   return <motion.main className="landing" initial="hidden" animate="show" exit={{ opacity: 0, y: -10, transition: { duration: 0.2 } }}
     variants={{ show: { transition: { staggerChildren: 0.065 } } }}>
@@ -26,16 +27,16 @@ export function LandingOverlay({ settings: p, update, start, workout }: { settin
       <div className="setup-row"><span>Difficulty</span>
         <Choice label="Difficulty" values={difficulties} selected={p.difficulty} select={difficulty => update({ difficulty })} />
       </div>
-      <div className="setup-row"><span>Paddle</span>
-        <Choice label="Paddle color" values={['crimson', 'carbon'] as const} selected={p.color} select={color => update({ color })}
-          render={value => <><i className={'swatch ' + value} />{value === 'crimson' ? 'Crimson' : 'Carbon'}</>} />
+      <div className="setup-row"><span>Style</span>
+        <Choice label="Playstyle" values={playstyles} selected={p.style} select={style => update({ style })} />
       </div>
       <div className={'setup-row' + (rally ? ' inactive' : '')}><span>Play to</span>
         <Choice label="Match length" values={[7, 11] as const} selected={p.length} select={length => update({ length })}
           disabled={rally} render={value => value + ' points'} />
       </div>
       <Primary action={start}>{rally ? 'Start Rally' : 'Start Match'}</Primary>
-      <button className="secondary mode-link" onClick={workout}>Motion Workout</button>
+      <div className="mode-actions"><button className="secondary mode-link" onClick={workout}>Motion Workout</button>
+        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button></div>
       <div className="hint"><Mouse size={15} /><span>Move to position · Sweep to drive &amp; spin · Click/Space to serve</span></div>
       <div className="touch-hint">Drag to position · Swipe to spin · Tap to serve</div>
     </motion.div>
