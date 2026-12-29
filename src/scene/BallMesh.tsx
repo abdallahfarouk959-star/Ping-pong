@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { HALF_L, HALF_W, RADIUS, TABLE, clamp } from '../core/constants'
 import type { GameEngine } from '../core/engine'
-import { ballMap, shadow } from './textures'
+import { ballMap, contactShadow } from './textures'
 
 const segments = 10
 function ribbon() {
@@ -40,8 +40,10 @@ export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }
     const h = clamp(p.y - TABLE.top - RADIUS, 0, 0.7)
     d.position.set(p.x, TABLE.top + 0.001, p.z)
     d.visible = b.visible && Math.abs(p.x) <= HALF_W && Math.abs(p.z) <= HALF_L && p.y >= TABLE.top
-    d.scale.setScalar((0.056 + h * 0.2) * (hero ? 1.45 : 1))
-    d.material.opacity = 0.98 - h * 0.95
+    const size = (0.073 + h * 0.13) * (hero ? 1.45 : 1)
+    const low = clamp(1.9 - camera.position.y, 0, 1)
+    d.scale.set(size, size * (1 + 1.4 * low), 1)
+    d.material.opacity = 0.98 - h * 0.84
     axis.set(v.x, v.y, v.z)
     const speed = axis.length()
     trail.current.visible = s.phase === 'live' && speed > 8
@@ -64,7 +66,7 @@ export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }
       <meshStandardMaterial map={ballMap(orange)} roughness={0.48} emissive={orange ? '#693010' : '#67686a'} emissiveIntensity={0.35} />
     </mesh>
     <mesh ref={decal} rotation-x={-Math.PI / 2}>
-      <planeGeometry /><meshBasicMaterial map={shadow()} transparent depthWrite={false} />
+      <planeGeometry /><meshBasicMaterial map={contactShadow()} transparent depthWrite={false} />
     </mesh>
     <mesh ref={trail} geometry={path} frustumCulled={false}>
       <meshBasicMaterial color={orange ? '#ff7a1a' : '#fff'} transparent vertexColors side={DoubleSide} depthWrite={false} />

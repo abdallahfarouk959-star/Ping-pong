@@ -18,12 +18,14 @@ const fragmentShader = `
     vec2 grid = abs(fract(p / 1.6 + .5) - .5);
     float seam = smoothstep(.0003, .002, min(grid.x, grid.y));
     vec2 feet = (abs(p) - vec2(.59,.91)) * 7.;
-    float base = exp(-dot(feet,feet)) * .91;
+    float base = exp(-dot(feet,feet)) * .94;
+    vec2 stance = (p - vec2(0.,1.73)) * vec2(1.85,3.9);
+    float opponent = exp(-dot(stance,stance)) * .48;
     vec2 d = p * vec2(1.16,.74);
     float table = exp(-dot(d*d,d*d)) * .89;
     float line = 1. - smoothstep(.006,.014, abs(max(abs(p.x)-1.82, abs(p.y)-2.8)));
     vec3 color = vec3(.118,.141,.166) * (.67 + mottling * .55 + line * .85) * (.83 + .17 * seam);
-    color *= (1.-base)*(1.-table);
+    color *= (1.-base)*(1.-table)*(1.-opponent);
     gl_FragColor = vec4(color, smoothstep(.0,.65,light));
   }
 `

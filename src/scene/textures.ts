@@ -144,7 +144,7 @@ export function tabletop(theme: 'slate' | 'navy') {
 }
 export function net() {
   const map = texture('net', 512, 64, c => {
-    c.fillStyle = '#05090d5e'; c.fillRect(0, 0, 512, 64)
+    c.fillStyle = '#05090d38'; c.fillRect(0, 0, 512, 64)
     c.fillStyle = '#020407'
     for (let i = 0; i < 512; i += 8) {
       c.fillRect(i, 0, 1.8, 64); c.fillRect(0, i, 512, 1.8)
@@ -168,10 +168,20 @@ export function shadow() {
     c.fillStyle = g; c.fillRect(0, 0, 128, 128)
   })
 }
+export function contactShadow() {
+  return texture('contact', 64, 64, c => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, '#030407ff'); g.addColorStop(0.48, '#030508dc')
+    g.addColorStop(0.65, '#02040561'); g.addColorStop(1, '#00000000')
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64)
+  })
+}
 export function ballMap(orange: boolean) {
   return texture('ball' + orange, 512, 256, c => {
     c.fillStyle = orange ? '#ff7a1a' : '#f5f6f7'; c.fillRect(0, 0, 512, 256)
-    c.fillStyle = '#00000017'; c.fillRect(0, 128, 512, 1)
+    c.fillStyle = '#303d508c'; c.fillRect(0, 125, 512, 6)
+    c.fillStyle = orange ? '#4b2514' : '#cb2228'
+    for (let x = 16; x < 512; x += 128) c.fillRect(x, 123, 39, 10)
     logo(c, 256, 82, 16, '#34383d80')
     c.fillStyle = '#34383d80'; c.fillRect(244, 94, 24, 2)
   })

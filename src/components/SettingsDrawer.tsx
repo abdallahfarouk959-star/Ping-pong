@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, Hand, MousePointer2, Play, Zap } from 'lucide-react'
+import { cameras, eyeHeights } from '../scene/camera'
 import { difficulties, type Preferences, type Records } from '../storage/preferences'
 import type { Modify } from './LandingOverlay'
 import { Choice, Close, spring, type Action } from './ui'
@@ -44,7 +45,11 @@ export function SettingsDrawer({ help, settings: p, update, data, reset, close }
         <label className="slider">Sensitivity <output>{p.sensitivity.toFixed(2)}×</output>
           <input type="range" min="0.55" max="1.8" step="0.05" value={p.sensitivity} onChange={e => update({ sensitivity: e.currentTarget.valueAsNumber })} />
         </label>
-        <h3>Camera</h3><Choice label="Camera" values={['Classic','High','Broadcast'] as const} selected={p.camera} select={camera => update({ camera })} />
+        <h3>Camera</h3>
+        <Choice label="Camera" values={cameras} selected={p.camera} select={camera => update({ camera })} />
+        <h3>Eye height · Table-Level</h3>
+        <Choice label="Eye height" values={eyeHeights} selected={p.eyeHeight} select={eyeHeight => update({ eyeHeight })}
+          render={v => (v === 160 ? 'Short' : v === 175 ? 'Standard' : 'Tall') + ' · ' + v} />
         <h3>Ball</h3><Choice label="Ball" values={['White','Orange'] as const} selected={p.ball} select={ball => update({ ball })} render={v => <><i className={'swatch ' + v} />{v}</>} />
         <h3>Table</h3><Choice label="Table" values={['slate','navy'] as const} selected={p.theme} select={theme => update({ theme })} render={v => <><i className={'swatch ' + v} />{v === 'slate' ? 'Slate' : 'Navy'}</>} />
         <div className="toggles">

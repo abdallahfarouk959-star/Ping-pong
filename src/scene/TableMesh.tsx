@@ -27,9 +27,12 @@ export function TableMesh({ theme }: { theme: 'slate' | 'navy' }) {
     <Bar at={[0, 0.638, 0]} size={[width - 0.037, 0.004, length - 0.037]} color="#2b3035" />
     <mesh position-y={top + TABLE.net / 2}>
       <planeGeometry args={[1.79, TABLE.net]} />
-      <meshBasicMaterial map={net()} side={DoubleSide} transparent depthWrite={false} />
+      <meshBasicMaterial map={net()} side={DoubleSide} transparent opacity={0.87} depthWrite={false} />
     </mesh>
-    <Bar at={[0, top + TABLE.net - 0.006, 0]} size={[1.8, 0.012, 0.005]} color="#e4e9ed" />
+    <mesh position-y={top + TABLE.net - 0.007}>
+      <boxGeometry args={[1.8, 0.014, 0.005]} />
+      <meshStandardMaterial color="#edf2f6" roughness={0.58} emissive="#a9baca" emissiveIntensity={0.25} />
+    </mesh>
     <Bar at={[0, top + 0.005, 0]} size={[1.78, 0.007, 0.004]} color="#090a0b" />
     <mesh position={[0, top + 0.0004, 0]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[2.3, 0.17]} /><meshBasicMaterial map={shadow()} transparent opacity={0.65} depthWrite={false} />
