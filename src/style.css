@@ -94,6 +94,15 @@ h1 b { color: var(--hot); font-weight: inherit }
 .choice[aria-label="Playstyle"] button { font-size: clamp(10px, .85vw, 12px); padding-inline: 3px }
 .choice[aria-label="Playstyle"] button:first-child { flex: 1.24 }
 .mode-actions { display: flex; gap: 8px }
+.app .mode-actions .mode-link { font-size: clamp(11px, .93vw, 14px) }
+.boot { display: grid; place-items: center; height: 100dvh; color: #a8b3bf }
+.qr-layout { display: flex; align-items: center; justify-content: space-evenly; gap: 16px }
+.qr-layout svg { width: min(166px, 38vw); height: auto; border-radius: 10px }
+.qr-layout strong { display: block; font-size: clamp(24px, 4vw, 36px); letter-spacing: .035em; margin-bottom: 8px }
+.qr-layout span { color: #83e7ca; font-weight: 630 }
+.relay-field { display: grid; gap: 8px; font-size: 14px; color: #c8d0dd }
+.relay-field input { width: 100% }
+.modal code { font-size: 13px; white-space: normal; overflow-wrap: anywhere; color: #dce1e9; user-select: text }
 .drawer .choice:is([aria-label="Table"], [aria-label="Arena"], [aria-label="Paddle color"]) { height: auto; display: grid; grid-auto-rows: 36px }
 .drawer .choice[aria-label="Paddle color"] { grid-template-columns: 1fr 1fr }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 18px }

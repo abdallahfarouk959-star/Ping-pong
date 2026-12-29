@@ -10,7 +10,7 @@ const reveal = {
   show: { opacity: 1, y: 0, transition: { duration: 0.62, ease } },
 }
 export type Modify = (patch: Partial<Preferences>) => void
-export function LandingOverlay({ settings: p, update, start, workout, drills }: { settings: Preferences; update: Modify; start: Action; workout: Action; drills: Action }) {
+export function LandingOverlay({ settings: p, update, start, workout, drills, phone }: { settings: Preferences; update: Modify; start: Action; workout: Action; drills: Action; phone: Action }) {
   const rally = p.mode === 'rally'
   return <motion.main className="landing" initial="hidden" animate="show" exit={{ opacity: 0, y: -10, transition: { duration: 0.2 } }}
     variants={{ show: { transition: { staggerChildren: 0.065 } } }}>
@@ -36,7 +36,7 @@ export function LandingOverlay({ settings: p, update, start, workout, drills }: 
       </div>
       <Primary action={start}>{rally ? 'Start Rally' : 'Start Match'}</Primary>
       <div className="mode-actions"><button className="secondary mode-link" onClick={workout}>Motion Workout</button>
-        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button></div>
+        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button><button className="secondary mode-link" onClick={phone}>Phone</button></div>
       <div className="hint"><Mouse size={15} /><span>Move to position · Sweep to drive &amp; spin · Click/Space to serve</span></div>
       <div className="touch-hint">Drag to position · Swipe to spin · Tap to serve</div>
     </motion.div>

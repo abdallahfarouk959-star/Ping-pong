@@ -7,11 +7,12 @@ import { GAME_BRAND, SUBTITLE } from './src/core/constants.ts'
 export default defineConfig({
   base: './',
   worker: { format: 'es' },
+  server: { proxy: { '/ws': { target: 'ws://127.0.0.1:8787', ws: true } } },
   plugins: [
     react(), tailwindcss(),
     { name: 'title', transformIndexHtml: html => html.replace('__TITLE__', GAME_BRAND + ' · ' + SUBTITLE) },
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'autoUpdate', injectRegister: false,
       manifest: {
         name: GAME_BRAND + ' ' + SUBTITLE, short_name: GAME_BRAND, start_url: './',
         display: 'standalone', theme_color: '#0B0D10', background_color: '#0B0D10',
@@ -19,7 +20,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,png,webmanifest}'],
-        navigateFallback: 'index.html', cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true,
         runtimeCaching: [{
           urlPattern: ({ url }) =>
             (url.origin === 'https://storage.googleapis.com' && url.pathname.startsWith('/mediapipe-models/pose_landmarker/pose_landmarker_lite/')) ||
@@ -30,7 +31,7 @@ export default defineConfig({
       },
     }),
   ],
-  build: { rolldownOptions: { output: { codeSplitting: { groups: [
+  build: { rolldownOptions: { output: { codeSplitting: { includeDependenciesRecursively: false, groups: [
     { name: 'three-core', test: /three[\/]build[\/]three.core/ },
     { name: 'three-webgl', test: /three[\/]build[\/]three.module/ },
     { name: 'fiber', test: /@react-three|react-reconciler/ },

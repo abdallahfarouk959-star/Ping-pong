@@ -5,6 +5,7 @@ import { clamp } from '../core/constants'
 
 export const difficulties: Difficulty[] = ['Chill', 'Club', 'Pro', 'Nemesis']
 export interface Preferences extends MatchConfig {
+  serverUrl: string
   sensitivity: number
   camera: CameraPreset
   motionCamera: CameraPreset
@@ -20,7 +21,7 @@ export interface Preferences extends MatchConfig {
 }
 export type Records = { best: number; results: Record<Difficulty, [number, number]> }
 export const defaults: Preferences = {
-  ...defaultConfig, style: 'All-Rounder', arena: 'Dark Studio', sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, pace: 0.72, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
+  ...defaultConfig, serverUrl: '', style: 'All-Rounder', arena: 'Dark Studio', sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, pace: 0.72, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
 }
 export const emptyRecords = (): Records => ({ best: 0, results: { Chill: [0, 0], Club: [0, 0], Pro: [0, 0], Nemesis: [0, 0] } })
 
@@ -37,6 +38,7 @@ const finite = (n: number, low: number, high: number, fallback = 0) => Number.is
 export function readSettings(): Preferences {
   const p = load('settings', defaults)
   return {
+    serverUrl: typeof p.serverUrl === 'string' ? p.serverUrl.slice(0, 512) : '',
     mode: choice(p.mode, ['match', 'rally']), length: p.length === 7 ? 7 : 11,
     color: choice(p.color, [...colors]), difficulty: difficulties.includes(p.difficulty) ? p.difficulty : 'Club',
     camera: String(p.camera) === 'Broadcast' ? 'Broadcast Side' : choice(p.camera, [...cameras]),

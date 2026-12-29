@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { lazy, useCallback, useEffect, useReducer, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
 import { CircleHelp, MousePointer2, Settings, Volume2, VolumeX } from 'lucide-react'
@@ -25,10 +25,12 @@ import { MatchSummary } from './components/MatchSummary'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { Brand, IconButton } from './components/ui'
 
+const PhonePairModal = lazy(() => import('./components/PhonePairModal').then(m => ({ default: m.PhonePairModal })))
+
 export default function App() {
   const reduced = !!useReducedMotion()
   const [settings, setSettings] = useState(readSettings)
-  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | 'drills' | 'coach' | 'ghosts' | null>(
+  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | 'drills' | 'coach' | 'ghosts' | 'phone' | 'hybrid' | null>(
     location.hash.startsWith('#ghost=') ? 'ghosts' : null)
   const [challenge, setChallenge] = useState<Ghost>()
   const [plan, setPlan] = useState<WorkoutPlan>()
@@ -42,7 +44,8 @@ export default function App() {
   const actions = { session, coach: () => showDrawer('coach'), ghosts: () => showDrawer('ghosts') }
   const closeDrawer = () => {
     if (drawer === 'ghosts' && location.hash.startsWith('#ghost=')) history.replaceState(null, '', location.pathname + location.search)
-    if (drawer === 'motion') motion.stop()
+    if (drawer === 'motion' || drawer === 'hybrid') motion.stop()
+    if (drawer === 'phone' || drawer === 'hybrid') session.unpair()
     showDrawer(null)
   }
   const update = (patch: Partial<Preferences>) => {
@@ -152,7 +155,7 @@ export default function App() {
         </header>}
         <AnimatePresence>
           {game.playback ? <ReplayOverlay key="replay" player={game.playback} refresh={redraw} close={() => game.watch()} /> :
-          s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => setup()} drills={() => showDrawer('drills')} /> :
+          s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => setup()} drills={() => showDrawer('drills')} phone={() => showDrawer('phone')} /> :
             s.phase === 'gameover' ? <MatchSummary key="summary" {...actions} state={s} rematch={start} exit={exit} /> :
             <GameHud key="hud" {...actions} state={s} pause={pause} rematch={start} exit={exit} settings={openSettings} summary={() => game.finish()} panel={!!drawer} />}
         </AnimatePresence>
@@ -161,6 +164,16 @@ export default function App() {
         motion={activeMotion} update={update} data={session.records} progress={session.progress} reset={() => {
           session.records = emptyRecords(); save('records', session.records); redraw()
         }} close={closeDrawer} />}</AnimatePresence>
+      {drawer === 'phone' && <PhonePairModal session={session} server={settings.serverUrl} save={serverUrl => update({ serverUrl })} close={closeDrawer}
+        play={hybrid => {
+          audio.unlock()
+          if (hybrid) showDrawer('hybrid')
+          else { showDrawer(null); session.start(settings, session.phone, 'phone') }
+        }} />}
+      {drawer === 'hybrid' && <CalibrationView hybrid motion={motion} pace={settings.pace} setPace={pace => update({ pace })}
+        close={closeDrawer} play={provider => {
+          session.phone.footwork = provider; showDrawer(null); session.start(settings, session.phone, 'phone')
+        }} mouse={() => { closeDrawer(); session.start(settings) }} />}
       {drawer === 'drills' && <DrillsPanel progress={session.progress} daily={daily} close={closeDrawer}
         practice={() => setup({ ...defaultPlan, mode: 'Ball Machine' })}>
         <AnalysisActions {...actions} hide={closeDrawer} />

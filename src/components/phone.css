@@ -1,0 +1,19 @@
+.companion { width: min(100%, 520px); margin: auto; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 20px); padding: max(24px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom)); --row: 56px }
+.companion > * { flex-shrink: 0 }
+.companion header, .vibrate, .phone-state { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.companion header strong { font: italic 800 34px/1 Barlow, sans-serif }
+.companion header span { font-size: 16px; font-weight: 600; letter-spacing: .04em }
+.companion .safety { padding: 16px; font-weight: 620; font-size: 16px; color: #ffd3a0; background: #49332066; border-radius: 8px }
+.phone-state { font-size: 14px; color: #86d8bb; font-weight: 550 }
+.phone-state small { color: #bbc4ce; font-size: 13px }
+.phone-connect { display: grid; grid-template-columns: .8fr 1.4fr; gap: 10px }
+.phone-connect .field { font-size: 16px }
+.phone-connect button { grid-column: 1/-1 }
+.companion .secondary { border: var(--hair); background: #20242b }
+.companion .slider { margin-block: 6px 12px; font-size: 16px }
+.companion .choice button { font-size: 16px }
+.companion .primary, .companion .secondary { min-height: 53px; font-size: 18px }
+.companion input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--hot) }
+.companion .trigger { min-height: 118px; font-size: 26px; flex-grow: 1; margin-top: 8px; max-height: 240px }
+.companion .trigger:disabled { background: #373c44; color: #acb1b8 }
+.companion a { text-align: center; color: #b7bec8; padding: 7px }

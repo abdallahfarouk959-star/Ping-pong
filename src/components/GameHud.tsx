@@ -53,7 +53,7 @@ export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit
         animate={{ scale: 1, color: '#eceff4' }} transition={spring}>{s.speed}</motion.b> km/h</div>
     </div>
     {!s.paused && !workout && !active && s.phase === 'ready' && <motion.div className="serve glass" initial={{ opacity: 0, y: 5, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }}>
-      {server ? <><span className="desktop-copy">Click or Space to serve</span><span className="touch-copy">Tap to serve</span></> : 'AI to serve'}
+      {server ? s.config.input === 'phone' ? 'Tap Serve / Trigger or Space' : <><span className="desktop-copy">Click or Space to serve</span><span className="touch-copy">Tap to serve</span></> : 'AI to serve'}
     </motion.div>}
     {s.phase === 'freeze' && !s.paused && <div className="point glass" aria-live="polite">
       {practice ? s.rally + (s.rally === 1 ? ' return' : ' returns') : s.point === 'player' ? 'Your point' : 'AI point'} <span>{s.reason}</span>
@@ -61,6 +61,7 @@ export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit
     {s.paused && !panel && <div className="scrim" data-controls>
       <section className="card glass" role="dialog" aria-modal="true" aria-label="Pause menu">
         <h2>Paused</h2>
+        {s.config.input === 'phone' && !session.bridge.paired && <p>Controller disconnected. Reconnect your phone or return to the Studio to pair again.</p>}
         {active && <p>{tracker.error || 'Move the hand dot over a ring and hold for 1.2 seconds.'}</p>}
         {active ? <TouchlessButton label="Resume" action={pause} motion={tracker} /> : <Primary action={pause}><Play size={16} />Resume</Primary>}
         {active ? <TouchlessButton label="Rematch" action={rematch} motion={tracker} /> : <button className="secondary" onClick={rematch}><RotateCcw />Restart</button>}
