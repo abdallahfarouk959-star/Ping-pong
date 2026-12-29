@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Play } from 'lucide-react'
+import { ghostLabel, type Ghost } from '../core/ghost'
 import type { Hand } from '../core/types'
 import type { PoseInputProvider } from '../core/poseInput'
 import { defaultPlan, drills, intervals, workouts, type Workout, type WorkoutPlan } from '../core/workout'
@@ -18,6 +19,7 @@ interface Props {
   close: Action
   initial?: WorkoutPlan
   hybrid?: boolean
+  challenge?: Ghost
 }
 function Guide({ motion }: { motion: MotionSession }) {
   const canvas = useRef<HTMLCanvasElement>(null!)
@@ -40,8 +42,8 @@ function Guide({ motion }: { motion: MotionSession }) {
   return <div className="camera-guide"><canvas ref={canvas} width="640" height="480" />
     <p role="status" ref={status} /><progress ref={meter} max="1" aria-label="Camera setup" /></div>
 }
-export function CalibrationView({ motion, pace, setPace, play, mouse, close, initial, hybrid }: Props) {
-  const [mode, select] = useState<Workout | 'Quick Match'>(hybrid ? 'Quick Match' : initial?.mode ?? 'Cardio Rally')
+export function CalibrationView({ motion, pace, setPace, play, mouse, close, initial, hybrid, challenge }: Props) {
+  const [mode, select] = useState<Workout | 'Quick Match'>(hybrid || challenge?.mode === 'Rally' ? 'Quick Match' : initial?.mode ?? 'Cardio Rally')
   const [plan, configure] = useState(initial ?? defaultPlan)
   const [hand, setHand] = useState<Hand | null>(null)
   const [demo, simulate] = useState(false)
@@ -59,12 +61,13 @@ export function CalibrationView({ motion, pace, setPace, play, mouse, close, ini
         <h2>{working ? 'Find your stance' : hybrid ? 'Track your footwork' : 'Choose your session'}</h2></div><Close close={close} /></header>
       <p className="safety">Stand 1.8–2.5 m back. Clear 2 m on each side. Watch for chairs, ceiling fans and the screen.</p>
       {working ? <Guide motion={motion} /> : <>
-        {!hybrid && <Choice label="Workout" values={[...workouts, 'Quick Match'] as const} selected={mode} select={select} />}
+        {challenge && <strong>Ghost · {ghostLabel(challenge)}</strong>}
+        {!hybrid && !challenge && <Choice label="Workout" values={[...workouts, 'Quick Match'] as const} selected={mode} select={select} />}
         {mode === 'Ball Machine' && <label className="select-label">Target drill<select value={plan.target ? 'Coach target' : plan.drill}
           onChange={e => { const drill = drills.find(d => d === e.currentTarget.value); if (drill) configure({ ...plan, drill, target: undefined }) }}>
           {plan.target && <option>Coach target</option>}{drills.map(d => <option key={d}>{d}</option>)}
         </select></label>}
-        {mode === 'HIIT Drills' && <div className="interval-config"><Choice label="Work and rest seconds" values={intervals} selected={plan.interval}
+        {!challenge && mode === 'HIIT Drills' && <div className="interval-config"><Choice label="Work and rest seconds" values={intervals} selected={plan.interval}
           select={interval => configure({ ...plan, interval })} />
           <select aria-label="Rounds" value={plan.rounds} onChange={e => configure({ ...plan, rounds: Number(e.currentTarget.value) })}>
             {[3,4,5,6,7,8].map(n => <option key={n} value={n}>{n} rounds</option>)}</select></div>}

@@ -3,13 +3,13 @@ import { motion } from 'framer-motion'
 import type { GameState } from '../core/types'
 import { Brand, IconButton, Primary, spring, type Action } from './ui'
 
-import type { StudioSession } from '../session'
+import { AnalysisActions, type AnalysisActionsProps } from './AnalysisActions'
+import { ghostLabel } from '../core/ghost'
 import { SkeletonPip } from './SkeletonPip'
 import { TouchlessButton } from './TouchlessButton'
 import { WorkoutHud } from './WorkoutHud'
 
-interface Props {
-  session: StudioSession
+interface Props extends AnalysisActionsProps {
   state: GameState
   pause: Action
   rematch: Action
@@ -18,7 +18,7 @@ interface Props {
   summary: Action
   panel: boolean
 }
-export function GameHud({ session, state: s, pause, rematch, exit, settings, summary, panel }: Props) {
+export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit, settings, summary, panel }: Props) {
   const tracker = session.motion
   const workout = session.game.workout
   const active = !!tracker.input
@@ -26,6 +26,7 @@ export function GameHud({ session, state: s, pause, rematch, exit, settings, sum
   const deuce = Math.min(s.score.player, s.score.ai) >= s.config.length - 1
   const server = s.server === 'player'
   return <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.18 }} className={'hud' + (active ? ' distant' : '')}>
+    {session.game.ghost && <div className="ghost-label">Ghost · {ghostLabel(session.game.ghost)}</div>}
     {active && <SkeletonPip motion={tracker} />}
     {workout && <WorkoutHud workout={workout} />}
     {active && !s.paused && <div className="dwell-actions" data-controls>
@@ -63,6 +64,7 @@ export function GameHud({ session, state: s, pause, rematch, exit, settings, sum
         {active && <p>{tracker.error || 'Move the hand dot over a ring and hold for 1.2 seconds.'}</p>}
         {active ? <TouchlessButton label="Resume" action={pause} motion={tracker} /> : <Primary action={pause}><Play size={16} />Resume</Primary>}
         {active ? <TouchlessButton label="Rematch" action={rematch} motion={tracker} /> : <button className="secondary" onClick={rematch}><RotateCcw />Restart</button>}
+        <AnalysisActions session={session} coach={coach} ghosts={ghosts} />
         <button className="secondary" onClick={settings}><Settings2 />Settings</button>
         {active ? <TouchlessButton label={practice ? 'Finish' : 'Exit'} action={practice ? summary : exit} motion={tracker} /> :
           <button className="quiet" onClick={practice ? summary : exit}>{practice ? 'End Rally' : 'Return to Studio'}</button>}

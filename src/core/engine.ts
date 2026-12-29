@@ -1,3 +1,6 @@
+import { ReplayPlayer, ReplayRecorder, type ReplayClip } from './replay'
+import { ShotTracker } from './coach'
+import type { Ghost } from './ghost'
 import { Opponent, profiles, type OpponentController } from './ai'
 import { BASELINE, RADIUS, STEP, clamp } from './constants'
 import type { InputProvider } from './input'
@@ -5,7 +8,7 @@ import { SwingWindow, createBall, drive, integrate, intersect, length, rebound, 
 import type { WorkoutSession } from './workout'
 import type { Sweep } from './physics'
 import { bounce, crossed, fault, matchWon, opposite, out, serverAt, sign } from './rules'
-import type { GameEvent, GameState, InputSample, MatchConfig, PaddleState, Side, SoundEvent } from './types'
+import type { GameEvent, GameState, Hand, InputSample, MatchConfig, PaddleState, Side, SoundEvent } from './types'
 
 export const defaultConfig: MatchConfig = { mode: 'match', difficulty: 'Club', color: 'crimson', length: 11, style: 'All-Rounder' }
 function paddle(z: number): PaddleState {
@@ -44,6 +47,15 @@ export class GameEngine {
   private lastPreview = 0
   private queued = false
   private swing = new SwingWindow()
+  readonly replay = new ReplayRecorder()
+  playback?: ReplayPlayer
+  ghost?: Ghost
+  shots = new ShotTracker()
+  get view() { return this.playback?.state ?? this.state }
+  watch(clip?: ReplayClip) {
+    this.playback = clip ? new ReplayPlayer(clip, this.state) : undefined
+    this.change()
+  }
   workout?: WorkoutSession
   get body() { return this.input.body }
   get motion() { return this.state.config.input === 'motion' || this.state.config.input === 'phone' }
@@ -64,7 +76,13 @@ export class GameEngine {
     this.emit({ kind, x, z, speed: length(velocity), spin: length(spin), brush: -spin.x * sign(s.hitter), matchPoint })
   }
 
-  start(config: MatchConfig, demo = false, workout?: WorkoutSession) {
+  start(config: MatchConfig, demo = false, workout?: WorkoutSession, hand: Hand = 'Right', ghost?: Ghost) {
+    this.playback = undefined
+    this.ghost = ghost
+    if (!demo) {
+      this.replay.reset()
+      this.shots = new ShotTracker(hand)
+    }
     this.workout = workout
     this.state = initial({ ...config }, demo)
     this.tease = false
@@ -87,6 +105,7 @@ export class GameEngine {
   resume() { this.state.paused = false; this.change() }
   finish() {
     if (this.state.phase === 'gameover' || this.state.demo) return
+    this.replay.seal(this.state)
     this.state.phase = 'gameover'
     this.state.paused = false
     this.emit({ kind: 'finish' })
@@ -209,6 +228,13 @@ export class GameEngine {
       }
     } else {
       const shot = this.workout?.feed() ?? this.opponent.shot(s)
+      if (this.ghost && !this.workout?.timed) {
+        const marks = this.ghost.marks
+        const [tx, tz, speed] = marks[Math.floor(s.rally / 2) % marks.length]
+        shot.x = clamp(tx / 1000, -0.69, 0.69)
+        shot.depth = clamp(tz / 1000, 0.44, 1.23)
+        shot.pace = clamp(speed / 3.6, 3.6, 9.6)
+      }
       x = shot.x
       depth = shot.depth
       pace = shot.pace
@@ -280,6 +306,7 @@ export class GameEngine {
         break
       case 'table':
         this.impact('table')
+        if (!s.demo) this.shots.bounce(s)
         bounce(s)
         rebound(s.ball)
         break
@@ -292,6 +319,7 @@ export class GameEngine {
     }
     if (Math.abs(p.z) > 1.83 || Math.abs(p.x) > 1.6 || p.y < 0.52 || s.elapsed > 3.5) out(s)
     if (s.point) {
+      if (!s.demo) { this.shots.point(s); this.replay.seal(s) }
       this.impact('point')
       if (!s.demo) this.change()
     }
@@ -337,18 +365,20 @@ export class GameEngine {
   }
 
   advance(delta: number) {
+    if (this.playback) { this.playback.advance(delta); return }
     if (this.state.paused || this.state.phase === 'gameover') return
     const dt = clamp(delta, 0, 0.05)
     if (this.workout) {
       this.workout.footwork(this.body?.x)
       const phase = this.workout.advance(dt)
       if (phase === 'complete') { this.finish(); return }
-      if (phase) { this.ready(); this.impact(phase); this.change() }
+      if (phase) { this.replay.seal(this.state); this.ready(); this.impact(phase); this.change() }
       if (this.workout.phase === 'rest') return
     }
     this.accumulator += dt * this.pace
     while (this.accumulator + 1e-10 >= STEP) {
       this.step(STEP)
+      if (!this.state.demo) this.replay.capture(this.state)
       this.accumulator -= STEP
     }
   }

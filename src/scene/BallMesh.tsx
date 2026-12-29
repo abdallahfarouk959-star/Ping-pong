@@ -26,7 +26,7 @@ export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }
   const [axis, side, view] = useMemo(() => [new Vector3(), new Vector3(), new Vector3()], [])
   const path = useMemo(ribbon, [])
   useFrame(({ camera }, delta) => {
-    const s = game.state
+    const s = game.view
     const { position: p, velocity: v, spin: w } = s.ball
     const b = ball.current
     const hero = s.demo && s.phase === 'ready'
@@ -35,7 +35,9 @@ export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }
     b.visible = s.phase !== 'gameover' && (s.phase !== 'freeze' || s.elapsed < 0.55)
     axis.set(w.x, w.y, w.z)
     const spin = axis.length()
-    if (!s.paused && spin > 0) b.rotateOnWorldAxis(axis.normalize(), Math.min(delta, 0.05) * spin * game.pace)
+    if (!s.paused && spin > 0 && (!game.playback || game.playback.playing)) {
+      b.rotateOnWorldAxis(axis.normalize(), Math.min(delta, 0.05) * spin * (game.playback?.speed ?? game.pace))
+    }
     const d = decal.current
     const h = clamp(p.y - TABLE.top - RADIUS, 0, 0.7)
     d.position.set(p.x, TABLE.top + 0.001, p.z)

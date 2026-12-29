@@ -9,6 +9,7 @@ import { BallMesh } from './BallMesh'
 import { RacketMesh } from './RacketMesh'
 import { TableMesh } from './TableMesh'
 import { Effects, type Impacts } from './Effects'
+import { GhostTrail } from './GhostTrail'
 import { Arenas } from './Arenas'
 import { disposeTextures } from './textures'
 
@@ -46,7 +47,7 @@ function World({ game, motionSession, preferences, impacts, reduced, onLoss, onR
     const dt = Math.min(raw, 0.05)
     motionSession.step(performance.now() / 1000)
     game.advance(dt)
-    const s = game.state
+    const s = game.view
     const m = motion
     const aspect = width / height
     const portrait = width <= 720 && height > width || aspect < 0.86
@@ -104,7 +105,8 @@ function World({ game, motionSession, preferences, impacts, reduced, onLoss, onR
     <group ref={player}><RacketMesh color={preferences.color} /></group>
     <group ref={ai}><RacketMesh color={preferences.color === 'crimson' ? 'carbon' : 'crimson'} /></group>
     <BallMesh game={game} orange={preferences.ball === 'Orange'} />
-    <Effects impacts={impacts} />
+    {game.ghost && <GhostTrail game={game} />}
+    {!game.playback && <Effects impacts={impacts} />}
   </>
 }
 export function TableScene(props: Props) {

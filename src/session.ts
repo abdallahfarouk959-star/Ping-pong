@@ -1,3 +1,5 @@
+import { makeGhost, type Ghost } from './core/ghost'
+import { lastAnalysis, saveAnalysis, saveBest } from './storage/analysis'
 import { SoundEngine } from './audio/soundEngine'
 import { GameEngine } from './core/engine'
 import { PointerInputProvider, type InputProvider } from './core/input'
@@ -17,6 +19,8 @@ export class StudioSession {
   readonly motion: MotionSession
   records = readRecords()
   progress = readProgress()
+  analysis = lastAnalysis()
+  best?: Ghost
   private provider: InputProvider = this.input
   private kind: InputMode = 'pointer'
   private plan?: WorkoutPlan
@@ -38,6 +42,13 @@ export class StudioSession {
       if (event.kind === 'finish') {
         this.progress = progressAfter(this.progress, s, w)
         saveProgress(this.progress)
+        if (this.game.shots.shots.length) {
+          this.analysis = this.game.shots
+          saveAnalysis(this.analysis)
+          const hiit = w?.timed && w.phase === 'complete' ? { ...w.plan, strokes: w.stats.strokes } : undefined
+          const ghost = makeGhost(this.analysis.shots, s.stats.longest, hiit)
+          if (ghost) this.best = saveBest(ghost)
+        }
       }
       if (w && event.kind === 'finish' && w.stats.active > 0) {
         saveWorkout({ ...w.stats, longest: s.stats.longest, mode: w.plan.mode, at: Date.now() })
@@ -48,16 +59,18 @@ export class StudioSession {
   private reset() {
     this.input.reset(); this.input.move(0, 0, 0); this.impacts.reset()
   }
-  start(p: Preferences, provider: InputProvider = this.input, kind: InputMode = 'pointer', plan?: WorkoutPlan) {
+  start(p: Preferences, provider: InputProvider = this.input, kind: InputMode = 'pointer', plan?: WorkoutPlan, ghost?: Ghost) {
+    this.best = undefined
     if (kind === 'pointer') this.motion.stop()
     this.provider = provider; this.kind = kind; this.plan = plan
     this.audio.unlock()
     this.reset()
     this.game.setInput(provider)
     this.game.start({ mode: plan ? 'rally' : p.mode, difficulty: p.difficulty, color: p.color, length: p.length, style: p.style,
-      input: kind, pace: p.pace }, false, plan && new WorkoutSession(plan))
+      input: kind, pace: p.pace }, false, plan && new WorkoutSession(plan), this.motion.input?.hand ?? plan?.hand, ghost)
   }
-  rematch(p: Preferences) { this.start(p, this.provider, this.kind, this.plan) }
+  train(p: Preferences, plan: WorkoutPlan) { this.start(p, this.provider, this.kind, plan) }
+  rematch(p: Preferences) { this.start({ ...p, mode: this.game.state.demo ? p.mode : this.game.state.config.mode }, this.provider, this.kind, this.plan, this.game.ghost) }
   exit() {
     this.motion.stop()
     this.reset()
