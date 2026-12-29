@@ -74,6 +74,10 @@ export class SwingDetector {
 }
 
 export class PoseInputProvider implements InputProvider {
+  forgiveness = 0.65
+  confidence = 0
+  get hitWindow() { return this.tracked && this.previous - this.swingAt <= 0.14 }
+  private swingAt = -Infinity
   readonly body = { x: 0, y: 0 }
   readonly sample: InputSample = { x: 0, y: 0, vx: 0, vy: 0, pressed: false }
   readonly scaleFactor: number
@@ -94,11 +98,13 @@ export class PoseInputProvider implements InputProvider {
   missing(time: number) { return time - this.validAt > 2.5 }
   read() { return this.sample }
   ingest({ time, points, world }: PoseFrame) {
+    if (!Number.isFinite(time) || time <= this.previous) return
     const wrist = this.hand === 'Right' ? 16 : 15
     const elbow = wrist - 2, shoulder = wrist - 4
     const s = this.sample
     s.swing = undefined
-    if (![11,12,23,24,wrist,elbow].every(i => inFrame(points[i]))) {
+    this.confidence = Math.min(...[11,12,23,24,wrist,elbow].map(i => confidence(points[i])))
+    if (![11,12,23,24].every(i => confidence(points[i]) >= 0.45) || ![wrist,elbow].every(i => confidence(points[i]) >= 0.4 && points[i].x > -0.12 && points[i].x < 1.12 && points[i].y > -0.12 && points[i].y < 1.12)) {
       this.tracked = false
       s.vx = s.vy = 0
       this.previous = -Infinity
@@ -118,7 +124,8 @@ export class PoseInputProvider implements InputProvider {
     this.body.y = clamp((this.home.y - cy) * k * 0.75, -0.34, 0.22)
     const reach = (w.x - cx) * k
     this.stroke = (this.hand === 'Right' ? reach : -reach) >= 0 ? 'Forehand' : 'Backhand'
-    s.x = clamp(this.body.x + clamp(reach * 0.83, -0.315, 0.315), -1.08, 1.08)
+    const armReach = 0.315 + clamp(this.forgiveness, 0, 1) * 0.18
+    s.x = clamp(this.body.x + clamp(reach * 0.91, -armReach, armReach), -1.08, 1.08)
     s.y = clamp((this.home.y - w.y) * k * 0.75 + 0.225, -0.23, 0.405)
     const x = ((w.x - cx) * 0.8 + (e.x - cx) * 0.2) * k
     const y = ((cy - w.y) * 0.8 + (cy - e.y) * 0.2) * k * 0.75
@@ -132,6 +139,7 @@ export class PoseInputProvider implements InputProvider {
       s.vy = clamp((y - this.lastY) / dt, -6, 6)
       const vz = z !== undefined && this.lastZ !== undefined ? clamp((this.lastZ - z) / dt, -7, 7) : 0
       s.swing = this.detector.detect(time, this.stroke, s.vx, s.vy, vz)
+      if (s.swing) this.swingAt = time
     } else {
       this.detector.reset()
       s.vx = s.vy = 0

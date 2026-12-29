@@ -81,6 +81,7 @@ export class PoseCapture {
       const { createPoseModel, detect } = await import('./poseModel')
       if (this.cancel.signal.aborted) return
       const model = await createPoseModel(document.createElement('canvas'), this.callbacks.progress, this.cancel.signal)
+      if (this.cancel.signal.aborted) { model.close(); return }
       this.tracker = model
       this.infer = (image, ts) => detect(model, image, ts)
       this.ready()

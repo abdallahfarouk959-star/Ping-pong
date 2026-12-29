@@ -11,6 +11,7 @@ export interface SensorPacket {
   pitch: number
   hand: Hand
   sensitivity: number
+  assist?: boolean
 }
 export type Role = 'host' | 'phone'
 export type PairRequest = { type: 'pair'; role: Role; code: string }
@@ -46,7 +47,8 @@ function triple(a: unknown, limit: number) {
   return Array.isArray(a) && a.length === 3 && a.every(v => bound(v, limit))
 }
 export function sensorPacket(value: unknown): value is SensorPacket {
-  return obj(value) && value.type === 'sensor' && shape(value, 'type n time acc gyro roll pitch hand sensitivity') &&
+  return obj(value) && value.type === 'sensor' && (shape(value, 'type n time acc gyro roll pitch hand sensitivity') ||
+    shape(value, 'type n time acc gyro roll pitch hand sensitivity assist') && typeof value.assist === 'boolean') &&
     seq(value.n) && bound(value.time, 1e12, 0) && triple(value.acc, 150) && (value.gyro === null || triple(value.gyro, 2600)) &&
     bound(value.roll, 180) && bound(value.pitch, 180) && (value.hand === 'Left' || value.hand === 'Right') && bound(value.sensitivity, 2, 0.5)
 }

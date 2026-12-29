@@ -40,6 +40,7 @@ test('calibration requires 5 continuous lit seconds and normalizes distance and 
 
 test('30 Hz idle jitter cannot swing or cover a wide corner without a shuffle', () => {
   const p = new PoseInputProvider('Right', mockHome)
+  p.forgiveness = 0
   for (const f of mockPoseStream(2, () => ({ reach: 0.84 }))) assert.equal(p.ingest(f), undefined)
   assert.ok(p.read().x < 0.32)
   for (let i = 60; i < 100; i++) p.ingest(mockPose(i / 30, { reach: 0.38, x: 0.43 }))

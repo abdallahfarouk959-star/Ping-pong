@@ -25,6 +25,7 @@ export function PaddleCursor({ enabled, color }: { enabled: boolean; color: Colo
       frame = requestAnimationFrame(animate)
     }
     const move = (e: PointerEvent) => {
+      if (document.pointerLockElement) return
       if (e.pointerType !== 'mouse' || (e.target instanceof Element && e.target.closest('input,textarea,[contenteditable]'))) return hide()
       x = e.clientX; y = e.clientY
       point.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'
@@ -35,8 +36,16 @@ export function PaddleCursor({ enabled, color }: { enabled: boolean; color: Colo
       }
     }
     const press = () => { down = true }
+    const virtual = (e: Event) => {
+      const detail: unknown = (e as CustomEvent<unknown>).detail
+      if (!detail || typeof detail !== 'object' || !('x' in detail) || !('y' in detail) || typeof detail.x !== 'number' || typeof detail.y !== 'number') return
+      x = clamp(detail.x, 12, innerWidth - 12); y = clamp(detail.y, 12, innerHeight - 12)
+      point.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'
+      if (!visible) { visible = true; px = x; py = y; root.classList.add('custom-pointer'); animate() }
+    }
     const release = () => { down = false }
     window.addEventListener('pointermove', move)
+    window.addEventListener('velox-cursor', virtual)
     window.addEventListener('pointerdown', press)
     window.addEventListener('pointerup', release)
     window.addEventListener('blur', hide)
@@ -44,6 +53,7 @@ export function PaddleCursor({ enabled, color }: { enabled: boolean; color: Colo
     return () => {
       hide()
       window.removeEventListener('pointermove', move)
+      window.removeEventListener('velox-cursor', virtual)
       window.removeEventListener('pointerdown', press)
       window.removeEventListener('pointerup', release)
       window.removeEventListener('blur', hide)

@@ -1,0 +1,5 @@
+.app.playing { overscroll-behavior: none; user-select: none }
+.display-action { display: flex; align-items: center; justify-content: space-between; margin-block: 20px }
+.fullscreen-control { display: inline-flex; position: relative }
+.fullscreen-control small { position: absolute; top: 46px; right: 0; width: 200px; padding: 10px; border-radius: 8px; background: #14232b; z-index: 10 }
+.capture-hint { position: absolute; bottom: 2%; left: 50%; translate: -50% 0; max-width: 90%; padding: 6px 12px; border-radius: 8px; background: #0b1018dd; color: #b9dbe8; font-size: 12px; pointer-events: none; text-align: center }

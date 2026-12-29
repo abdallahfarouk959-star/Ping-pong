@@ -22,6 +22,7 @@ test('controller packets validate strict bounds, exact shapes, finite values and
 
 test('grip calibration removes gravity and unwraps tilt across the device angle boundary', () => {
   const grip = new Grip()
+  grip.deadzone = 0
   grip.calibrate(base)
   assert.equal(angleDelta(-178, 178), 4)
   assert.equal(angleDelta(178, -178), -4)
@@ -36,12 +37,12 @@ test('accelerometer-only fallback, gyro brush and trigger map into physical swin
   grip.calibrate(base)
   p.sensor(grip.packet(base, 1))
   assert.equal(p.read(1 / 30).swing, undefined)
-  const up = grip.packet({ ...base, acc: [0, 21, 0] }, 50)
+  const up = grip.packet({ ...base, acc: [0, 21, -9] }, 50)
   assert.equal(p.sensor(up), true)
   assert.equal(p.sensor(up), false)
   assert.equal(p.read(0.01).swing?.spin, 'Topspin')
   p.sensor(grip.packet(base, 250))
-  p.sensor(grip.packet({ ...base, gyro: [-320,0,0] }, 420))
+  p.sensor(grip.packet({ ...base, acc: [0,9.8,-9], gyro: [-320,0,0] }, 420))
   assert.equal(p.read(0.01).swing?.spin, 'Slice')
   p.trigger()
   assert.equal(p.read(0.02).swing?.spin, 'Flat')
@@ -56,7 +57,7 @@ test('hybrid limits racket reach and combines body movement without changing spi
   assert.equal(hybridX(0.83), 0.83)
   assert.equal(hybridX(0.83, 0), 0.32)
   p.sensor(grip.packet({ ...base, acc: [0,0,0] }, 500))
-  p.sensor(grip.packet({ ...base, acc: [15,0,0] }, 600))
+  p.sensor(grip.packet({ ...base, acc: [15,0,-9] }, 600))
   assert.equal(p.read(0.002).swing?.spin, 'Sidespin')
 })
 

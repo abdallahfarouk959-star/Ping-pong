@@ -8,6 +8,7 @@ import { ghostLabel } from '../core/ghost'
 import { SkeletonPip } from './SkeletonPip'
 import { TouchlessButton } from './TouchlessButton'
 import { WorkoutHud } from './WorkoutHud'
+import { FullscreenButton } from './FullscreenButton'
 
 interface Props extends AnalysisActionsProps {
   state: GameState
@@ -41,6 +42,7 @@ export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit
         </>}
       </div>
       <div className="actions" data-controls>
+        <FullscreenButton />
         {!active && <IconButton onClick={pause} label="Pause"><Pause /></IconButton>}
         <IconButton onClick={settings} label="Settings"><Settings2 /></IconButton>
         <IconButton onClick={practice ? summary : exit} label={practice ? 'End rally' : 'Exit match'}>{practice ? <Check /> : <LogOut />}</IconButton>
@@ -62,13 +64,15 @@ export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit
       <section className="card glass" role="dialog" aria-modal="true" aria-label="Pause menu">
         <h2>Paused</h2>
         {s.config.input === 'phone' && !session.bridge.paired && <p>Controller disconnected. Reconnect your phone or return to the Studio to pair again.</p>}
-        {active && <p>{tracker.error || 'Move the hand dot over a ring and hold for 1.2 seconds.'}</p>}
+        {active && <p>{tracker.error || 'Hover the luminous hand ring over a large button for 0.8 seconds.'}</p>}
         {active ? <TouchlessButton label="Resume" action={pause} motion={tracker} /> : <Primary action={pause}><Play size={16} />Resume</Primary>}
         {active ? <TouchlessButton label="Rematch" action={rematch} motion={tracker} /> : <button className="secondary" onClick={rematch}><RotateCcw />Restart</button>}
-        <AnalysisActions session={session} coach={coach} ghosts={ghosts} />
-        <button className="secondary" onClick={settings}><Settings2 />Settings</button>
         {active ? <TouchlessButton label={practice ? 'Finish' : 'Exit'} action={practice ? summary : exit} motion={tracker} /> :
           <button className="quiet" onClick={practice ? summary : exit}>{practice ? 'End Rally' : 'Return to Studio'}</button>}
+        <div className="laptop-actions">{active && <small>At laptop · click these tools</small>}
+          <AnalysisActions session={session} coach={coach} ghosts={ghosts} />
+          <button className="secondary" onClick={settings}><Settings2 />Settings</button>
+        </div>
       </section>
     </div>}
   </motion.div>

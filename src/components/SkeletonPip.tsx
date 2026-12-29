@@ -42,12 +42,28 @@ export function drawPose(canvas: HTMLCanvasElement, motion: MotionSession, previ
     if (!p) continue
     c.beginPath(); c.arc(p.x * w, p.y * h, w * (i === (motion.hand === 'Right' ? 16 : 15) ? 0.019 : 0.01), 0, Math.PI * 2); c.fill()
   }
+  if (motion.debug && motion.input) {
+    const p = points[motion.hand === 'Right' ? 16 : 15]
+    const shoulders = [points[11], points[12]]
+    if (shoulders.every(Boolean)) {
+      const x = (shoulders[0].x + shoulders[1].x) * w / 2
+      c.strokeStyle = '#b9f6ff'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); c.setLineDash([])
+    }
+    if (p) {
+      const { vx, vy } = motion.input.sample
+      const x = p.x * w, y = p.y * h, tx = x + vx * w * 0.08, ty = y - vy * h * 0.1
+      c.strokeStyle = motion.input.hitWindow ? '#9dffba' : '#b9f6ff'
+      c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke()
+      c.beginPath(); c.arc(tx, ty, 3, 0, 2 * Math.PI); c.fill()
+    }
+  }
 }
 
 export function SkeletonPip({ motion }: { motion: MotionSession }) {
   const canvas = useRef<HTMLCanvasElement>(null!)
   const text = useRef<HTMLSpanElement>(null!)
   const status = useRef<HTMLDivElement>(null!)
+  const debug = useRef<HTMLOutputElement>(null!)
   useLayoutEffect(() => {
     function draw() {
       drawPose(canvas.current, motion)
@@ -55,10 +71,14 @@ export function SkeletonPip({ motion }: { motion: MotionSession }) {
       status.current.dataset.good = String(good)
       status.current.textContent = motion.demo ? 'Simulated' : !motion.tracked ? 'Step into view' : good ? 'Tracking' : motion.light
       text.current.textContent = motion.fps + ' fps · ' + Math.round(motion.inference) + ' ms'
+      debug.current.hidden = !motion.debug
+      const p = motion.input
+      debug.current.textContent = p ? p.stroke + ' · ' + Math.round(p.confidence * 100) + '% confidence\n' +
+        'v ' + p.sample.vx.toFixed(2) + ', ' + p.sample.vy.toFixed(2) + '\n' + (p.hitWindow ? 'SWING HIT WINDOW' : 'Swing ready') : ''
     }
     draw()
     const timer = window.setInterval(draw, 65)
     return () => clearInterval(timer)
   }, [motion])
-  return <div className="pip glass"><div ref={status} /><canvas ref={canvas} width="192" height="144" /><span ref={text} /></div>
+  return <div className="pip glass"><div ref={status} /><canvas ref={canvas} width="192" height="144" /><span ref={text} /><output ref={debug} hidden /></div>
 }

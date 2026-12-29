@@ -8,6 +8,7 @@ import { cameras, eyeHeights } from '../scene/camera'
 import { difficulties, type Preferences, type Records } from '../storage/preferences'
 import type { Modify } from './LandingOverlay'
 import { Choice, Close, spring, type Action } from './ui'
+import { FullscreenButton } from './FullscreenButton'
 
 function Toggle({ name, value, change }: { name: string; value: boolean; change: Action }) {
   return <button className="toggle" role="switch" aria-checked={value} onClick={change}><span>{name}</span><i /></button>
@@ -20,7 +21,7 @@ function Instructions() {
     <p><Zap />Hold the pointer down through contact for a faster drive.</p>
     <p><Hand />Win by two points. Serve changes every two points, then every point at deuce.</p>
     <h3>Keyboard</h3>
-    <dl>{[['Serve or rematch','Space'],['Pause or resume','P / Esc'],['Mute or unmute','M'],['Restart','R']].map(([name, key]) =>
+    <dl>{[['Serve or rematch','Space'],['Pause / resume','Esc / P'],['Fullscreen','F'],['Mute or unmute','M'],['Restart','R']].map(([name, key]) =>
       <div key={key}><dt>{name}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
   </div>
 }
@@ -47,6 +48,14 @@ export function SettingsDrawer({ help, motion: active, settings: p, update, data
       initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring} className="drawer glass">
       <div className="flex items-center justify-between"><h2>{help ? 'How to play' : 'Settings'}</h2><Close close={close} /></div>
       {help ? <Instructions /> : <>
+        <div className="display-action"><span>Fullscreen · F</span><FullscreenButton /></div>
+        <h3>Mouse Capture</h3>
+        <Choice label="Mouse Capture" values={['Pointer Lock', 'Free Cursor'] as const} selected={p.mouseCapture ? 'Pointer Lock' : 'Free Cursor'} select={v => update({ mouseCapture: v === 'Pointer Lock' })} />
+        <h3>Motion</h3>
+        <Toggle name="Motion Debug Overlay" value={p.motionDebug} change={() => update({ motionDebug: !p.motionDebug })} />
+        <label className="slider">Swing Assist / Forgiveness <output>{Math.round(p.forgiveness * 100)}%</output>
+          <input type="range" min="0" max="1" step="0.05" value={p.forgiveness} onChange={e => update({ forgiveness: e.currentTarget.valueAsNumber })} />
+        </label>
         <label className="slider">Sensitivity <output>{p.sensitivity.toFixed(2)}×</output>
           <input type="range" min="0.55" max="1.8" step="0.05" value={p.sensitivity} onChange={e => update({ sensitivity: e.currentTarget.valueAsNumber })} />
         </label>

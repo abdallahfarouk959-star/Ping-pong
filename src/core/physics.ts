@@ -61,14 +61,14 @@ export class SwingWindow {
       this.y = hand.y + 1.025
     }
   }
-  cross() { this.grace = 0.055 }
-  contact(ball: Vec, paddle: Vec, dt: number) {
+  cross(grace = 0.055) { this.grace = grace }
+  contact(ball: Vec, paddle: Vec, dt: number, forgiveness = 0) {
     if (!this.waiting) return
     this.grace = Math.max(0, this.grace - dt)
     if (!this.swing || this.age > 0.115) return
     const atSwing = Math.hypot(this.x - ball.x, (this.y - ball.y) * 0.52)
     const atContact = Math.hypot(paddle.x - ball.x, (paddle.y - ball.y) * 0.7)
-    if (Math.min(atSwing, atContact) > 0.164) return
+    if (Math.min(atSwing, atContact) > 0.164 + clamp(forgiveness, 0, 1) * 0.115) return
     const swing = this.swing
     this.reset()
     return swing

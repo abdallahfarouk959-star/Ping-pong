@@ -5,6 +5,7 @@ import { PoseCapture } from './capture'
 import type { Lighting } from './lighting'
 import { DemoPilot, mockHome } from './mockPoseStream'
 import type { Progress } from './poseModel'
+import { clamp } from '../core/constants'
 
 export class MotionSession {
   private calibration = new Calibration()
@@ -23,6 +24,9 @@ export class MotionSession {
   inference = 0
   demo = false
   hand: Hand = 'Right'
+  debug = false
+  forgiveness = 0.65
+  readonly navigation = { x: 0.5, y: 0.5 }
   get inGuide() { return insideGuide(this.frame.points) }
   get calibrated() { return this.calibration.progress }
   get canvas() { return this.capture?.canvas }
@@ -31,13 +35,23 @@ export class MotionSession {
 
   constructor(private game: GameEngine, private notify: () => void) {}
   private accept(frame: PoseFrame) {
+    const elapsed = frame.time - this.frame.time
     this.frame = frame
     this.count++
     if (frame.time - this.previous >= 1) {
       this.fps = Math.round(this.count / (frame.time - this.previous))
       this.count = 0; this.previous = frame.time
     }
-    this.input?.ingest(frame)
+    if (this.input) {
+      this.input.forgiveness = this.forgiveness
+      this.input.ingest(frame)
+      const wrist = frame.points[this.hand === 'Right' ? 16 : 15]
+      if (this.input.tracked && wrist) {
+        const k = elapsed > 0.25 ? 1 : 1 - Math.exp(-Math.max(0, elapsed) * 24)
+        this.navigation.x += (clamp(0.5 + (wrist.x - 0.5) * 1.6, 0, 1) - this.navigation.x) * k
+        this.navigation.y += (clamp(0.5 + (wrist.y - 0.43) * 1.55, 0, 1) - this.navigation.y) * k
+      }
+    }
   }
   start(hand: Hand, demo: boolean, ready: (provider: PoseInputProvider) => void) {
     this.stop()
@@ -72,7 +86,10 @@ export class MotionSession {
       },
     })
     this.timer = window.setInterval(() => {
-      if (this.input?.missing(performance.now() / 1000)) this.game.pause()
+      if (this.input?.missing(performance.now() / 1000) && !this.game.state.demo && !this.game.state.paused && this.game.state.phase !== 'gameover') {
+        this.error = 'Tracking lost. Step into view, then hover Resume.'
+        this.game.pause()
+      } else if (this.tracked && this.error.startsWith('Tracking lost.')) this.error = ''
     }, 150)
     void this.capture.start()
   }

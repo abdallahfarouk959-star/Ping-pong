@@ -17,3 +17,10 @@
 .companion .trigger { min-height: 118px; font-size: 26px; flex-grow: 1; margin-top: 8px; max-height: 240px }
 .companion .trigger:disabled { background: #373c44; color: #acb1b8 }
 .companion a { text-align: center; color: #b7bec8; padding: 7px }
+.phone-feedback { display: flex; align-items: center; gap: 18px; padding: 14px; background: #0e2029; border: 1px solid #8be8fa55; border-radius: 12px; transition: background .1s }
+.phone-feedback[data-hit=true] { background: #25695c }
+.orientation-arrow { display: block; font-size: 44px; color: #bcf5ff; line-height: 1; width: 48px; text-align: center }
+.phone-feedback label { display: grid; gap: 8px; flex: 1; font-size: 12px }
+.phone-feedback meter { width: 100%; height: 18px }
+.phone-feedback b { color: #caffed; opacity: 0 }
+.phone-feedback[data-hit=true] b { opacity: 1 }

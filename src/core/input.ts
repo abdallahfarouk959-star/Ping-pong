@@ -2,6 +2,8 @@ import { clamp } from './constants'
 import type { InputSample } from './types'
 
 export interface InputProvider {
+  guide?(x: number, incoming: boolean, dt: number): void
+  readonly forgiveness?: number
   readonly body?: { x: number; y: number }
   read(dt: number): Readonly<InputSample>
 }

@@ -7,6 +7,9 @@ export const difficulties: Difficulty[] = ['Chill', 'Club', 'Pro', 'Nemesis']
 export interface Preferences extends MatchConfig {
   serverUrl: string
   sensitivity: number
+  mouseCapture: boolean
+  motionDebug: boolean
+  forgiveness: number
   camera: CameraPreset
   motionCamera: CameraPreset
   eyeHeight: EyeHeight
@@ -21,6 +24,8 @@ export interface Preferences extends MatchConfig {
 }
 export type Records = { best: number; results: Record<Difficulty, [number, number]> }
 export const defaults: Preferences = {
+  mouseCapture: true,
+  motionDebug: false, forgiveness: 0.65,
   ...defaultConfig, serverUrl: '', style: 'All-Rounder', arena: 'Dark Studio', sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, pace: 0.72, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
 }
 export const emptyRecords = (): Records => ({ best: 0, results: { Chill: [0, 0], Club: [0, 0], Pro: [0, 0], Nemesis: [0, 0] } })
@@ -38,6 +43,8 @@ const finite = (n: number, low: number, high: number, fallback = 0) => Number.is
 export function readSettings(): Preferences {
   const p = load('settings', defaults)
   return {
+    mouseCapture: p.mouseCapture !== false,
+    motionDebug: p.motionDebug === true, forgiveness: finite(p.forgiveness, 0, 1, 0.65),
     serverUrl: typeof p.serverUrl === 'string' ? p.serverUrl.slice(0, 512) : '',
     mode: choice(p.mode, ['match', 'rally']), length: p.length === 7 ? 7 : 11,
     color: choice(p.color, [...colors]), difficulty: difficulties.includes(p.difficulty) ? p.difficulty : 'Club',

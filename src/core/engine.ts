@@ -285,9 +285,9 @@ export class GameEngine {
       const plane = s.player.position.z - RADIUS
       if (!waiting && this.prev.z < plane && p.z >= plane) {
         p.z = plane
-        this.swing.cross()
+        this.swing.cross(0.055 + (this.input.forgiveness ?? 0) * 0.055)
       }
-      const swing = this.swing.contact(p, s.player.position, dt / this.pace)
+      const swing = this.swing.contact(p, s.player.position, dt / this.pace, this.input.forgiveness ?? 0)
       if (swing) this.hit('player', { ...hand, swing })
       else if (waiting && !this.swing.waiting) out(s)
     }
@@ -327,6 +327,12 @@ export class GameEngine {
 
   private step(dt: number) {
     const s = this.state
+    if (this.input.guide) {
+      const p = s.ball.position, v = s.ball.velocity
+      const incoming = s.phase === 'live' && s.hitter === 'ai' && v.z > 0
+      const until = incoming ? clamp((BASELINE - p.z) / v.z, 0, 0.8) : 0
+      this.input.guide(p.x + v.x * until, incoming, dt / this.pace)
+    }
     const hand = this.input.read(dt / this.pace)
     if (this.motion) this.swing.sample(hand, dt / this.pace)
     s.time += dt

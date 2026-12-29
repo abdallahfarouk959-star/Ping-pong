@@ -23,6 +23,7 @@ export class ControllerBridge {
   error = ''
   hz = 0
   ping?: number
+  axes = { roll: 0, pitch: 0, impulse: 0 }
   get paired() { return this.status === 'Relay' || this.status === 'Peer' || this.status === 'Loopback' }
   constructor(private options: Options) {}
   private update(status: Transport) { this.status = status; this.options.onChange?.() }
@@ -65,7 +66,7 @@ export class ControllerBridge {
     this.startMonitor()
     this.simulated = window.setInterval(() => {
       const time = performance.now()
-      const packet: SensorPacket = { type: 'sensor', time, n: ++n, acc: [0, n % 21 < 3 ? 12 : 0, 0],
+      const packet: SensorPacket = { type: 'sensor', time, n: ++n, acc: [0, n % 21 < 3 ? 12 : 0, n % 21 < 3 ? -9 : 0],
         gyro: [0,0,0], roll: 6 * Math.sin(n / 17), pitch: 0, hand: 'Right', sensitivity: 1 }
       this.receive(decode(JSON.stringify(packet)))
     }, 33)
@@ -80,7 +81,10 @@ export class ControllerBridge {
       this.ping = Math.round(Math.max(0, this.lastAck - msg.time))
       return
     }
-    if (msg.type === 'sensor') this.seen++
+    if (msg.type === 'sensor') {
+      this.seen++
+      Object.assign(this.axes, { roll: msg.roll, pitch: msg.pitch, impulse: Math.max(0, -msg.acc[2] * 0.16 * msg.sensitivity) })
+    }
     this.options.onData(msg)
   }
   send(message: ControllerData) {

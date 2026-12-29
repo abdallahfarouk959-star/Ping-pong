@@ -48,24 +48,20 @@ export class WorkoutSession {
   get timed() { return this.plan.mode === 'HIIT Drills' }
   get duration() { return this.phase === 'rest' ? this.rest : this.work }
   advance(dt: number) {
-    if (this.phase === 'complete' || dt <= 0) return
-    if (this.phase === 'work') this.stats.active += this.timed ? Math.min(this.remaining, dt) : dt
-    if (!this.timed) return
-    this.remaining -= dt
-    if (this.remaining > 1e-8) return
-    this.previousX = undefined
-    if (this.phase === 'rest') {
-      this.round++
-      this.phase = 'work'
-      this.remaining = this.work
-    } else if (this.round >= this.rounds) {
-      this.phase = 'complete'
-      this.remaining = 0
-    } else {
-      this.phase = 'rest'
-      this.remaining = this.rest
+    if (this.phase === 'complete' || !Number.isFinite(dt) || dt <= 0) return
+    if (!this.timed) { this.stats.active += dt; return }
+    let changed = false
+    while (dt > 1e-8 && this.phase !== 'complete') {
+      const elapsed = Math.min(dt, this.remaining)
+      if (this.phase === 'work') this.stats.active += elapsed
+      dt -= elapsed; this.remaining -= elapsed
+      if (this.remaining > 1e-8) break
+      changed = true; this.previousX = undefined
+      if (this.phase === 'rest') { this.round++; this.phase = 'work'; this.remaining = this.work }
+      else if (this.round >= this.rounds) { this.phase = 'complete'; this.remaining = 0 }
+      else { this.phase = 'rest'; this.remaining = this.rest }
     }
-    return this.phase
+    return changed ? this.phase : undefined
   }
   footwork(x?: number) {
     if (x === undefined || this.phase !== 'work') { this.previousX = undefined; return }

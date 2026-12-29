@@ -5,8 +5,7 @@ import type { Action } from './ui'
 
 function cursor(motion: MotionSession) {
   if (motion.demo || !motion.tracked) return
-  const p = motion.frame.points[motion.hand === 'Right' ? 16 : 15]
-  if (p) return { x: innerWidth * clamp(0.5 + (p.x - 0.5) * 1.6, 0, 1), y: innerHeight * clamp(0.5 + (p.y - 0.43) * 1.55, 0, 1) }
+  return { x: innerWidth * motion.navigation.x, y: innerHeight * motion.navigation.y }
 }
 export function TouchCursor({ motion }: { motion: MotionSession }) {
   const dot = useRef<HTMLSpanElement>(null!)
@@ -30,16 +29,16 @@ export function TouchlessButton({ label, action, motion }: { label: string; acti
     const timer = window.setInterval(() => {
       if (!button.current || !arc.current) return
       const p = cursor(motion), rect = button.current.getBoundingClientRect()
-      const on = p && p.x >= rect.left - 12 && p.x <= rect.right + 12 && p.y >= rect.top - 12 && p.y <= rect.bottom + 12
+      const on = p && !button.current.closest('[inert]') && p.x >= rect.left - 18 && p.x <= rect.right + 18 && p.y >= rect.top - 6 && p.y <= rect.bottom + 6
       if (!on) { since = 0; latched = false; arc.current.style.strokeDashoffset = '100'; return }
       if (!since) since = performance.now()
-      const amount = clamp((performance.now() - since) / 1200, 0, 1)
+      const amount = clamp((performance.now() - since) / 800, 0, 1)
       arc.current.style.strokeDashoffset = String(100 - amount * 100)
       if (amount === 1 && !latched) { latched = true; run.current() }
     }, 40)
     return () => clearInterval(timer)
   }, [motion, label])
-  return <button className="dwell" onClick={action}>
+  return <button ref={button} className="dwell" onClick={action} aria-label={label + ' · hover 0.8 seconds'}>
     <svg viewBox="0 0 40 40" aria-hidden><circle cx="20" cy="20" r="17" /><circle ref={arc} cx="20" cy="20" r="17" pathLength="100" strokeDasharray="100" strokeDashoffset="100" /></svg>{label}
   </button>
 }

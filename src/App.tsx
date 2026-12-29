@@ -4,6 +4,8 @@ import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
 import { CircleHelp, MousePointer2, Settings, Volume2, VolumeX } from 'lucide-react'
 import { StudioSession } from './session'
 import { touchOffset } from './core/input'
+import { useMouseCapture } from './core/mouseCapture'
+import { FullscreenButton, toggleFullscreen } from './components/FullscreenButton'
 import { dailyDrill } from './storage/progression'
 import { defaultPlan, type WorkoutPlan } from './core/workout'
 import { AnalysisActions } from './components/AnalysisActions'
@@ -39,6 +41,7 @@ export default function App() {
   const [session] = useState(() => new StudioSession(redraw))
   const { game, input, audio, impacts, motion } = session
   const s = game.state
+  const capture = useMouseCapture(game, input, settings.mouseCapture, !!drawer || lost || !!game.playback, settings.sensitivity)
   const activeMotion = !!motion.input && !s.demo
   const analysis = game.shots.shots.length ? game.shots : session.analysis
   const actions = { session, coach: () => showDrawer('coach'), ghosts: () => showDrawer('ghosts') }
@@ -59,20 +62,20 @@ export default function App() {
     session.exit()
     closeDrawer()
     if (camera) setup(drill, ghost)
-    else session.start({ ...settings, mode: 'rally' }, input, 'pointer', drill, ghost)
+    else { session.start({ ...settings, mode: 'rally' }, input, 'pointer', drill, ghost); capture.request() }
   }
   const daily = () => {
     const challenge = dailyDrill()
     if (challenge.id === 'hiit') return setup({ ...defaultPlan, mode: 'HIIT Drills', rounds: 3 })
     const next: Preferences = challenge.id === 'club' ? { ...settings, mode: 'match', style: 'Chopper', difficulty: 'Club' } : { ...settings, mode: 'rally' }
-    setSettings(next); showDrawer(null); session.start(next)
+    setSettings(next); showDrawer(null); session.start(next); capture.request()
   }
-  const start = () => session.rematch(settings)
+  const start = () => { session.rematch(settings); capture.request() }
   const exit = () => session.exit()
   const pause = () => {
     input.reset()
-    if (s.paused) game.resume()
-    else game.pause()
+    if (s.paused) { game.resume(); capture.request() }
+    else { capture.release(); game.pause() }
   }
   const openSettings = () => { game.pause(); input.reset(); showDrawer('settings') }
   const blur = useCallback(() => { input.reset(); game.pause() }, [input, game])
@@ -82,6 +85,8 @@ export default function App() {
     save('settings', settings)
     audio.setVolume(settings.volume)
     audio.setMuted(!settings.sound)
+    motion.debug = settings.motionDebug
+    motion.forgiveness = settings.forgiveness
   }, [settings, audio])
   useEffect(() => () => session.dispose(), [session])
   useEffect(() => {
@@ -98,6 +103,8 @@ export default function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || lost) return
+      if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]')) return
+      if (e.code === 'KeyF') { e.preventDefault(); void toggleFullscreen().catch(() => {}); return }
       if (game.playback) {
         if (e.code === 'Escape') game.watch()
         return
@@ -110,7 +117,7 @@ export default function App() {
       if (e.code === 'KeyM') update({ sound: !settings.sound })
       if (s.demo) return
       if (e.code === 'KeyR') start()
-      if ((e.code === 'KeyP' || e.code === 'Escape') && s.phase !== 'gameover') pause()
+      if ((e.code === 'KeyP' || e.code === 'Escape' && !s.paused && !document.pointerLockElement) && s.phase !== 'gameover') pause()
       if (e.code === 'Space') {
         if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
         e.preventDefault()
@@ -126,6 +133,10 @@ export default function App() {
     if (e.target instanceof Element && e.target.closest('[data-controls],button')) return
     const w = window.innerWidth, h = window.innerHeight
     const touch = e.pointerType === 'touch'
+    if (document.pointerLockElement) {
+      if (e.type === 'pointerdown') { input.press(true); game.serve() }
+      return
+    }
     const x = s.demo ? clamp((e.clientX / w - 0.72) * 1.3, -0.55, 0.4) : (e.clientX - w / 2) / Math.min(w * 0.5, h * 0.64)
     const y = ((h * 0.67 - e.clientY + (touch ? touchOffset(h) : 0)) / h) * 0.82
     if (!game.motion) input.move(clamp(x * settings.sensitivity, -1.1, 1.1), clamp(y * settings.sensitivity, -0.23, 0.44), e.timeStamp)
@@ -134,6 +145,7 @@ export default function App() {
       input.press(true)
       if (s.demo) game.preview()
       else game.serve()
+      if (!touch) capture.request()
     } else if (s.demo && e.clientX / w > 0.46 && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) game.preview()
   }
   return <MotionConfig reducedMotion="user">
@@ -145,6 +157,7 @@ export default function App() {
         {s.demo && !game.playback && <header className="bar">
           <Brand />
           <div className="actions" data-controls>
+            <FullscreenButton />
             <button className="guide" aria-label="How to play" onClick={() => showDrawer('help')}><CircleHelp /> <span>How to play</span></button>
             <IconButton label={settings.sound ? 'Mute sound' : 'Enable sound'} pressed={settings.sound} onClick={() => update({ sound: !settings.sound })}>
               {settings.sound ? <Volume2 /> : <VolumeX />}
@@ -188,7 +201,8 @@ export default function App() {
         mouse={plan => { showDrawer(null); session.start(challenge ? { ...settings, mode: 'rally' } : settings, input, 'pointer', plan, challenge) }} />}
       {activeMotion && !drawer && !game.playback && <TouchCursor motion={motion} />}
       {lost && <Recovery lost />}
-      <PaddleCursor enabled={settings.cursor && !lost} color={settings.color} />
+      {!s.demo && !s.paused && capture.message && <div className="capture-hint" role="status">{capture.message}</div>}
+      <PaddleCursor enabled={(settings.cursor || capture.locked) && !lost && !drawer && !s.paused} color={settings.color} />
     </div>
   </MotionConfig>
 }
