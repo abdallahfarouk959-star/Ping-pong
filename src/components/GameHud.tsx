@@ -1,0 +1,55 @@
+import { Check, LogOut, Pause, Play, RotateCcw, Settings2 } from 'lucide-react'
+import { motion } from 'framer-motion'
+import type { GameState } from '../core/types'
+import { Brand, IconButton, Primary, spring, type Action } from './ui'
+
+interface Props {
+  state: GameState
+  pause: Action
+  rematch: Action
+  exit: Action
+  settings: Action
+  summary: Action
+  panel: boolean
+}
+export function GameHud({ state: s, pause, rematch, exit, settings, summary, panel }: Props) {
+  const practice = s.config.mode === 'rally'
+  const deuce = Math.min(s.score.player, s.score.ai) >= s.config.length - 1
+  const server = s.server === 'player'
+  return <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.18 }} className="hud">
+    <header className="bar" inert={s.paused}>
+      <Brand />
+      <div className="score glass" aria-live="polite">
+        {practice ? <><span>Rally</span><strong>{s.rally}</strong><span>Best</span><strong>{s.stats.longest}</strong></> : <>
+          <span>{server && <i />} You</span><strong>{s.score.player}</strong><small>–</small><strong>{s.score.ai}</strong><span>AI {!server && <i />}</span>
+        </>}
+      </div>
+      <div className="actions" data-controls>
+        <IconButton onClick={pause} label="Pause"><Pause /></IconButton>
+        <IconButton onClick={settings} label="Settings"><Settings2 /></IconButton>
+        <IconButton onClick={practice ? summary : exit} label={practice ? 'End rally' : 'Exit match'}>{practice ? <Check /> : <LogOut />}</IconButton>
+      </div>
+    </header>
+    <div className="hud-meta">{s.config.difficulty}<span>·</span>{practice ? 'Practice' : deuce ? s.score.ai === s.score.player ? 'Deuce' : 'Advantage ' + (s.score.ai > s.score.player ? 'AI' : 'You') : 'First to ' + s.config.length}</div>
+    <div className="telemetry">
+      {!practice && <div><b>{s.rally}</b> Rally</div>}
+      <div><motion.b key={s.speed + '-' + s.rally} initial={s.speed > 28 ? { scale: 1.25, color: '#ff565b' } : false}
+        animate={{ scale: 1, color: '#eceff4' }} transition={spring}>{s.speed}</motion.b> km/h</div>
+    </div>
+    {!s.paused && s.phase === 'ready' && <motion.div className="serve glass" initial={{ opacity: 0, y: 5, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }}>
+      {server ? <><span className="desktop-copy">Click or Space to serve</span><span className="touch-copy">Tap to serve</span></> : 'AI to serve'}
+    </motion.div>}
+    {s.phase === 'freeze' && !s.paused && <div className="point glass" aria-live="polite">
+      {practice ? s.rally + (s.rally === 1 ? ' return' : ' returns') : s.point === 'player' ? 'Your point' : 'AI point'} <span>{s.reason}</span>
+    </div>}
+    {s.paused && !panel && <div className="scrim" data-controls>
+      <section className="card glass" role="dialog" aria-modal="true" aria-label="Pause menu">
+        <h2>Paused</h2>
+        <Primary action={pause}><Play size={16} />Resume</Primary>
+        <button className="secondary" onClick={rematch}><RotateCcw />Restart</button>
+        <button className="secondary" onClick={settings}><Settings2 />Settings</button>
+        <button className="quiet" onClick={practice ? summary : exit}>{practice ? 'End Rally' : 'Return to Studio'}</button>
+      </section>
+    </div>}
+  </motion.div>
+}

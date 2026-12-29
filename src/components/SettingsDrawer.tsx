@@ -1,0 +1,65 @@
+import { useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowUpDown, Hand, MousePointer2, Play, Zap } from 'lucide-react'
+import { difficulties, type Preferences, type Records } from '../storage/preferences'
+import type { Modify } from './LandingOverlay'
+import { Choice, Close, spring, type Action } from './ui'
+
+function Toggle({ name, value, change }: { name: string; value: boolean; change: Action }) {
+  return <button className="toggle" role="switch" aria-checked={value} onClick={change}><span>{name}</span><i /></button>
+}
+function Instructions() {
+  return <div className="instructions">
+    <p><Play />Click, tap or press Space to serve. Move sideways first to place the ball.</p>
+    <p><MousePointer2 />Move or drag to line up the paddle. Meet the ball after one bounce. Contact is automatic.</p>
+    <p><ArrowUpDown />Sweep up for topspin, down for slice or sideways for a curving shot.</p>
+    <p><Zap />Hold the pointer down through contact for a faster drive.</p>
+    <p><Hand />Win by two points. Serve changes every two points, then every point at deuce.</p>
+    <h3>Keyboard</h3>
+    <dl>{[['Serve or rematch','Space'],['Pause or resume','P / Esc'],['Mute or unmute','M'],['Restart','R']].map(([name, key]) =>
+      <div key={key}><dt>{name}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
+  </div>
+}
+interface Props {
+  help: boolean
+  settings: Preferences
+  update: Modify
+  data: Records
+  reset: Action
+  close: Action
+}
+export function SettingsDrawer({ help, settings: p, update, data, reset, close }: Props) {
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    panel.current?.focus()
+    return () => { if (previous instanceof HTMLElement) previous.focus() }
+  }, [])
+  return <motion.div className="scrim drawer-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+    data-controls onPointerDown={e => { if (e.target === e.currentTarget) close() }}>
+    <motion.aside ref={panel} tabIndex={-1} role="dialog" aria-label={help ? 'How to play' : 'Settings'} aria-modal="true"
+      initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring} className="drawer glass">
+      <div className="flex items-center justify-between"><h2>{help ? 'How to play' : 'Settings'}</h2><Close close={close} /></div>
+      {help ? <Instructions /> : <>
+        <label className="slider">Sensitivity <output>{p.sensitivity.toFixed(2)}×</output>
+          <input type="range" min="0.55" max="1.8" step="0.05" value={p.sensitivity} onChange={e => update({ sensitivity: e.currentTarget.valueAsNumber })} />
+        </label>
+        <h3>Camera</h3><Choice label="Camera" values={['Classic','High','Broadcast'] as const} selected={p.camera} select={camera => update({ camera })} />
+        <h3>Ball</h3><Choice label="Ball" values={['White','Orange'] as const} selected={p.ball} select={ball => update({ ball })} render={v => <><i className={'swatch ' + v} />{v}</>} />
+        <h3>Table</h3><Choice label="Table" values={['slate','navy'] as const} selected={p.theme} select={theme => update({ theme })} render={v => <><i className={'swatch ' + v} />{v === 'slate' ? 'Slate' : 'Navy'}</>} />
+        <div className="toggles">
+          <Toggle name="Paddle cursor" value={p.cursor} change={() => update({ cursor: !p.cursor })} />
+          <Toggle name="Sound" value={p.sound} change={() => update({ sound: !p.sound })} />
+          <label className="slider">Volume <output>{Math.round(p.volume * 100)}%</output>
+            <input type="range" min="0" max="1" step="0.01" value={p.volume} onChange={e => update({ volume: e.currentTarget.valueAsNumber })} />
+          </label>
+        </div>
+        <h3>Local records</h3>
+        <dl><div><dt>Best rally</dt><dd>{data.best}</dd></div>
+          {difficulties.map(d => <div key={d}><dt>{d}</dt><dd>{data.results[d][0]} W · {data.results[d][1]} L</dd></div>)}
+        </dl>
+        <button className="quiet" onClick={reset}>Reset records</button>
+      </>}
+    </motion.aside>
+  </motion.div>
+}
