@@ -1,5 +1,5 @@
 import { AIR, HALF_L, HALF_W, RADIUS, TABLE, clamp } from './constants'
-import type { BallState, PaddleState, Vec } from './types'
+import type { BallState, InputSample, PaddleState, Swing, Vec } from './types'
 
 export const vector = (x = 0, y = 0, z = 0): Vec => ({ x, y, z })
 export const length = (v: Vec) => Math.hypot(v.x, v.y, v.z)
@@ -39,6 +39,40 @@ export function rebound({ position: p, velocity: v, spin: w }: BallState) {
   w.x = w.x * 0.7 + v.z * 5
   w.y *= 0.84
   w.z *= 0.7
+}
+
+// One contact per distinct gesture, measured in real seconds even during slowed workouts.
+export class SwingWindow {
+  private id = -1
+  private age = Infinity
+  private swing?: Swing
+  private x = 0
+  private y = 0
+  private grace = 0
+  get waiting() { return this.grace > 0 }
+  reset() { this.grace = 0; this.age = Infinity; this.swing = undefined }
+  sample(hand: Readonly<InputSample>, dt: number) {
+    this.age += dt
+    if (hand.swing && hand.swing.id !== this.id) {
+      this.id = hand.swing.id
+      this.age = 0
+      this.swing = hand.swing
+      this.x = hand.x
+      this.y = hand.y + 1.025
+    }
+  }
+  cross() { this.grace = 0.055 }
+  contact(ball: Vec, paddle: Vec, dt: number) {
+    if (!this.waiting) return
+    this.grace = Math.max(0, this.grace - dt)
+    if (!this.swing || this.age > 0.115) return
+    const atSwing = Math.hypot(this.x - ball.x, (this.y - ball.y) * 0.52)
+    const atContact = Math.hypot(paddle.x - ball.x, (paddle.y - ball.y) * 0.7)
+    if (Math.min(atSwing, atContact) > 0.164) return
+    const swing = this.swing
+    this.reset()
+    return swing
+  }
 }
 
 export type Contact = 'table' | 'edge' | 'net' | 'cross' | 'paddle' | 'none'

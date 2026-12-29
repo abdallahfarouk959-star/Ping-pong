@@ -65,6 +65,8 @@ export class SoundEngine {
         break
       case 'net': voice(4100, 0.19, 0.068, this.noise); break
       case 'serve': voice(760, 0.036, 0.16); break
+      case 'work': voice(1120, 0.16, 0.23); break
+      case 'rest': voice(510, 0.16, 0.36); break
       case 'point': voice(930, 0.082, 0.34); voice(1395, 0.038, 0.31); break
     }
   }

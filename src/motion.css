@@ -1,0 +1,63 @@
+.app .mode-link { height: 38px; border: var(--hair); font-size: 14px; background: #151920ba }
+.app .setup-scrim { z-index: 5; background: #080b10be; touch-action: pan-y }
+.app .modal { width: min(540px, 94vw); padding: clamp(20px, 3.3vh, 36px); max-height: 94dvh; overflow-y: auto; background: #11161cf7;
+  display: flex; flex-direction: column; gap: clamp(12px, 2vh, 22px); box-shadow: 0 20px 100px #0007; overscroll-behavior: contain }
+.modal > * { flex-shrink: 0 }
+.modal header, .select-label { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.modal header h2 { font-size: clamp(25px, 3.65vh, 36px); line-height: 1.12; font-weight: 660; letter-spacing: -.045em; margin-block-start: 9px }
+.modal p, .distant p, .activity { color: #b5bfcc; font-size: 14px }
+.modal [role=alert], .modal .safety, .safety { color: #f6d7ad; font-weight: 510; line-height: 1.5; padding: 11px 14px; border-inline-start: 2px solid #f1b568; background: #f1b5680c }
+.modal [role=alert] { color: #ffb6b8; border-color: #e83b47; background: #db24300f }
+.app .modal .toggle, .app .modal .slider { margin: 0; font-size: 15px }
+.app .modal .secondary { border: var(--hair); height: 44px }
+.app .primary:disabled { background: #323741; box-shadow: none; color: #aeb6c0 }
+.app .choice[aria-label="Workout"] { height: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 45px }
+.app .select-label .choice { width: 54% }
+.interval-config { display: grid; grid-template-columns: 1fr auto; gap: 10px }
+select, .field { padding: 10px; background: #0c1017; border: var(--hair); border-radius: 8px; color: #ecf1f6; font-size: 14px; max-width: 100%; min-width: 0; user-select: text }
+select { cursor: pointer }
+.camera-guide { display: grid; gap: 12px }
+.camera-guide canvas { width: 100%; max-height: 44dvh; object-fit: contain; background: #070a0d; border-radius: 12px }
+.camera-guide p { font-size: clamp(20px, 3.8vh, 34px); font-weight: 630; letter-spacing: -.04em; text-align: center; color: #f3f5f7 }
+.camera-guide progress { width: 100%; height: 8px; accent-color: #62e9b8 }
+.activity { border-block-start: var(--hair); padding-block-start: 16px }
+.activity h3 { font-size: 14px; color: #e5e8ec; font-weight: 580 }
+.activity svg { margin-block: 10px; max-height: 108px; width: 100%; text-anchor: middle; fill: #c3cbd6; font-size: 10px }
+.activity summary { cursor: pointer }
+.activity article { margin-block-start: 14px; padding: 14px; background: #0c1016; border-radius: 10px }
+.app .pip { position: absolute; inset-inline-end: var(--margin); inset-block-end: 5%; width: clamp(122px, 11vw, 178px); font-size: 12px; padding: 11px; color: #cbd3dd; text-align: center; background: #11171db5; backdrop-filter: none }
+.pip canvas { width: 100% }
+.pip div::before { content: ''; display: inline-block; margin-inline-end: 6px; width: 8px; height: 8px; background: #feaf5c; border-radius: 50% }
+.pip div[data-good=true]::before { background: #62e9b8 }
+.dwell-actions { position: absolute; inset-inline-end: var(--margin); inset-block-start: 16%; display: grid; gap: 16px }
+.dwell { pointer-events: auto; display: flex; gap: 12px; align-items: center; justify-content: center; border-radius: 13px; background: #151a21e8; border: 1px solid #ffffff22; padding: 12px 21px; font-size: 21px; font-weight: 610 }
+.dwell:hover { background: #282e38 }
+button.dwell svg, .interval svg { width: 34px; height: 34px; stroke-width: 3; stroke: #49515c; fill: none; transform: rotate(-90deg) }
+.dwell svg circle + circle, .interval svg circle + circle { stroke: #ff343b; stroke-linecap: round }
+.hand-dot { position: fixed; z-index: 10; top: -9px; left: -9px; width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; background: #64ffceaa; box-shadow: 0 0 10px #0c161a88; pointer-events: none }
+.workout-hud { position: absolute; inset-inline-start: var(--margin); inset-block-start: 16%; text-align: center; color: #dce2e9; font-size: 15px; text-shadow: 0 1px 6px #000 }
+.workout-hud b { display: block; font-size: 22px; font-weight: 650 }
+.workout-hud.rest { inset: 0; display: grid; place-content: center; background: #0b0d1087 }
+.rest .interval svg circle + circle { stroke: #62e9b8 }
+.interval { width: 125px; height: 125px; position: relative; margin: 0 auto 8px; display: grid; place-items: center; font-size: 32px; font-weight: 690; letter-spacing: -.04em }
+.interval svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: 5 }
+.app .distant .telemetry { background: #11161dda; padding: 6px 14px; border-radius: 10px }
+.app .distant .score strong { font-size: 33px }
+.app .distant .score, .app .distant .hud-meta, .app .distant .point, .app .distant dl div { font-size: 17px }
+.app .distant .hud-meta { inset-block-start: calc(var(--top) + 70px) }
+.app .distant .card, .app .card.distant { width: min(92vw, 460px) }
+.app .summary dl.results { margin-block-start: -13px; padding-block-start: 0; border-block-start: 0 }
+@media (max-width: 740px), (max-height: 540px) {
+  .app .pip { width: 94px; padding: 6px; font-size: 9px; inset-inline-end: 12px; inset-block-end: 5% }
+  .workout-hud { font-size: 11px; inset-inline-start: 12px }
+  .interval { width: 76px; height: 76px; font-size: 20px }
+  .workout-hud b { font-size: 14px }
+  .dwell { padding: 8px 10px; gap: 5px; font-size: 16px }
+  button.dwell svg { width: 22px; height: 22px }
+  .app .distant .score strong { font-size: 18px }
+  .app .distant .score, .app .distant .hud-meta, .app .distant .point { font-size: 12px }
+  .app .distant .hud-meta { inset-block-start: calc(var(--top) + 42px) }
+  .modal .select-label, .app .modal .toggle { font-size: 13px }
+  .select-label select { max-width: 64%; font-size: 12px }
+  .app .modal .choice button { font-size: 12px }
+}

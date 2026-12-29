@@ -2,6 +2,7 @@ import { clamp } from './constants'
 import type { InputSample } from './types'
 
 export interface InputProvider {
+  readonly body?: { x: number; y: number }
   read(dt: number): Readonly<InputSample>
 }
 

@@ -1,0 +1,77 @@
+import { strict as assert } from 'node:assert'
+import { existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium, type Browser, type Page } from 'playwright-core'
+import { preview } from 'vite'
+
+const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
+const url = server.resolvedUrls!.local[0]
+let browser: Browser | undefined
+const errors: string[] = []
+function listen(page: Page) {
+  page.setDefaultTimeout(15000)
+  page.on('pageerror', e => { if (!errors.includes(e.message)) { errors.push(e.message); console.error(e) } })
+  page.on('console', msg => {
+    if (msg.type() === 'error') errors.push(msg.text())
+    if (msg.type() === 'error' || process.env.DEBUG_VELOX) console.log(msg.type(), msg.text().slice(0, 350))
+  })
+  page.on('requestfailed', r => console.log('Request failed', r.url(), r.failure()?.errorText))
+}
+async function shot(page: Page, name: string) {
+  if (process.env.DEBUG_VELOX) await page.screenshot({ path: join(tmpdir(), 'velox-' + name + '.png') })
+}
+try {
+  browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined,
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--disable-background-networking', '--disable-crash-reporter'] })
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  listen(page)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).first().click()
+  await page.goto(url)
+  await page.waitForSelector('canvas')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; await document.fonts.ready })
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await page.waitForTimeout(950)
+  await shot(page, 'landing')
+  if (process.env.TEST_VISION) {
+    for (const offline of [false, true]) {
+      await context.setOffline(offline)
+      if (offline) await page.reload()
+      await click('Motion Workout')
+      await click('Right')
+      await click('Enable camera')
+      const status = page.locator('.camera-guide [role="status"], .motion-setup [role="alert"]')
+      await status.waitFor()
+      await page.waitForFunction(() => {
+        const value = document.querySelector('.camera-guide [role="status"], .motion-setup [role="alert"]')?.textContent ?? ''
+        return /Show shoulders|Face a soft light|unavailable|denied|stopped|timed out|No available|No camera/.test(value)
+      }, undefined, { timeout: 100000 })
+      console.log('Camera', offline ? 'offline' : 'online', await status.innerText())
+      const visionFiles = await page.evaluate(async () => (await (await caches.open('velox-pose-lite-v1')).keys()).map(x => x.url))
+      assert.ok(visionFiles.some(file => file.endsWith('.task')) && visionFiles.some(file => file.endsWith('.wasm')))
+      await page.waitForTimeout(1250)
+      assert.match(await status.innerText(), /Show shoulders|Face a soft light/)
+      await click('Close')
+    }
+    await context.setOffline(false)
+  }
+  await click('Motion Workout')
+  await click('Right')
+  await page.getByRole('switch', { name: 'Demo Pose Simulation' }).click()
+  await click('Start demo')
+  await page.getByText('Simulated').waitFor()
+  await page.waitForTimeout(1800)
+  await shot(page, 'motion')
+  await click('Pause')
+  await click('Finish')
+  await page.getByText('Workout recap').waitFor()
+  await click('Exit')
+  await page.getByText('Motion Workout', { exact: true }).waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Browser smoke passed', browser.version())
+} finally {
+  await browser?.close()
+  await server.close()
+}

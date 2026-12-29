@@ -1,6 +1,18 @@
 export type Side = 'player' | 'ai'
 export type Difficulty = 'Chill' | 'Club' | 'Pro' | 'Nemesis'
 export type Colorway = 'crimson' | 'carbon'
+export type Hand = 'Right' | 'Left'
+export type Stroke = 'Forehand' | 'Backhand'
+export type Spin = 'Topspin' | 'Slice' | 'Sidespin' | 'Flat'
+export interface Swing {
+  id: number
+  stroke: Stroke
+  spin: Spin
+  speed: number
+  vx: number
+  vy: number
+}
+export type InputMode = 'pointer' | 'motion' | 'phone'
 export type Phase = 'ready' | 'toss' | 'live' | 'freeze' | 'gameover'
 export type Bounce = 'server' | 'cross' | 'receive' | 'return'
 export type Vec = { x: number; y: number; z: number }
@@ -21,6 +33,8 @@ export interface MatchConfig {
   difficulty: Difficulty
   length: 7 | 11
   color: Colorway
+  input?: InputMode
+  pace?: number
 }
 export interface MatchStats {
   longest: number
@@ -64,6 +78,7 @@ export interface InputSample {
   vx: number
   vy: number
   pressed: boolean
+  swing?: Swing
 }
 export interface Shot {
   x: number
@@ -73,7 +88,7 @@ export interface Shot {
   spinY: number
 }
 export type SoundEvent = {
-  kind: 'paddle' | 'table' | 'net' | 'serve' | 'point'
+  kind: 'paddle' | 'table' | 'net' | 'serve' | 'point' | 'work' | 'rest'
   speed: number
   spin: number
   x: number

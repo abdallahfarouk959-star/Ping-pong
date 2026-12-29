@@ -12,7 +12,10 @@ import { Effects, type Impacts } from './Effects'
 import { Studio } from './Studio'
 import { disposeTextures } from './textures'
 
+import type { MotionSession } from '../vision/motionSession'
+
 interface Props {
+  motionSession: MotionSession
   game: GameEngine
   preferences: Preferences
   impacts: Impacts
@@ -20,7 +23,7 @@ interface Props {
   onLoss: () => void
   onRestore: () => void
 }
-function World({ game, preferences, impacts, reduced, onLoss, onRestore }: Props) {
+function World({ game, motionSession, preferences, impacts, reduced, onLoss, onRestore }: Props) {
   const gl = useThree(state => state.gl)
   const aspectRatio = useThree(state => state.size.width / state.size.height)
   const rig = useMemo(() => cameraPose(preferences.camera, preferences.eyeHeight, aspectRatio),
@@ -41,6 +44,7 @@ function World({ game, preferences, impacts, reduced, onLoss, onRestore }: Props
   useEffect(() => disposeTextures, [])
   useFrame(({ size: { width, height } }, raw) => {
     const dt = Math.min(raw, 0.05)
+    motionSession.step(performance.now() / 1000)
     game.advance(dt)
     const s = game.state
     const m = motion
@@ -54,8 +58,8 @@ function World({ game, preferences, impacts, reduced, onLoss, onRestore }: Props
     m.over += (Number(!s.demo && s.phase === 'gameover') - m.over) * blend
     m.lift += (Number(!s.demo && s.phase === 'freeze') - m.lift) * blend
     m.shift += (Number(!s.demo && s.server === 'player' && (s.phase === 'ready' || s.phase === 'toss')) - m.shift) * blend
-    m.lean += ((follow ? headLean(s.player.position.y - 1.025) : 0) - m.lean) * parallax
-    m.offset += ((follow ? headShift(s.player.position.x) : 0) - m.offset) * parallax
+    m.lean += ((follow ? headLean(game.body?.y ?? s.player.position.y - 1.025) : 0) - m.lean) * parallax
+    m.offset += ((follow ? headShift(game.body?.x ?? s.player.position.x) : 0) - m.offset) * parallax
     m.lateral += (rig.x - m.lateral) * blend
     m.height += (rig.y - m.height) * blend
     m.depth += (rig.z - m.depth) * blend

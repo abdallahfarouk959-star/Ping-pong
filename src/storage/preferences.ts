@@ -9,6 +9,7 @@ export interface Preferences extends MatchConfig {
   camera: CameraPreset
   motionCamera: CameraPreset
   eyeHeight: EyeHeight
+  pace: number
   ball: 'White' | 'Orange'
   theme: 'slate' | 'navy'
   cursor: boolean
@@ -17,7 +18,7 @@ export interface Preferences extends MatchConfig {
 }
 export type Records = { best: number; results: Record<Difficulty, [number, number]> }
 export const defaults: Preferences = {
-  ...defaultConfig, sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
+  ...defaultConfig, sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, pace: 0.72, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
 }
 export const emptyRecords = (): Records => ({ best: 0, results: { Chill: [0, 0], Club: [0, 0], Pro: [0, 0], Nemesis: [0, 0] } })
 
@@ -39,6 +40,7 @@ export function readSettings(): Preferences {
     camera: String(p.camera) === 'Broadcast' ? 'Broadcast Side' : choice(p.camera, [...cameras]),
     motionCamera: cameras.includes(p.motionCamera) ? p.motionCamera : defaults.motionCamera,
     eyeHeight: eyeHeights.includes(p.eyeHeight) ? p.eyeHeight : defaults.eyeHeight,
+    pace: finite(p.pace ?? defaults.pace, 0.6, 1, defaults.pace),
     theme: choice(p.theme, ['slate', 'navy']),
     ball: choice(p.ball, ['White', 'Orange']), cursor: p.cursor !== false, sound: p.sound !== false,
     volume: finite(p.volume, 0, 1, defaults.volume), sensitivity: finite(p.sensitivity, 0.55, 1.8, 1),

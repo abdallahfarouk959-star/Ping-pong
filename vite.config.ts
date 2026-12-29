@@ -6,6 +6,7 @@ import { GAME_BRAND, SUBTITLE } from './src/core/constants.ts'
 
 export default defineConfig({
   base: './',
+  worker: { format: 'es' },
   plugins: [
     react(), tailwindcss(),
     { name: 'title', transformIndexHtml: html => html.replace('__TITLE__', GAME_BRAND + ' · ' + SUBTITLE) },
@@ -19,6 +20,13 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,png,webmanifest}'],
         navigateFallback: 'index.html', cleanupOutdatedCaches: true,
+        runtimeCaching: [{
+          urlPattern: ({ url }) =>
+            (url.origin === 'https://storage.googleapis.com' && url.pathname.startsWith('/mediapipe-models/pose_landmarker/pose_landmarker_lite/')) ||
+            (url.origin === 'https://cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@mediapipe/tasks-vision@1.5.0/wasm/vision_wasm')),
+          handler: 'CacheFirst',
+          options: { cacheName: 'velox-pose-lite-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 5 } },
+        }],
       },
     }),
   ],

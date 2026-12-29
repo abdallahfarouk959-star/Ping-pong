@@ -1,7 +1,8 @@
 import { Opponent, profiles, type OpponentController } from './ai'
-import { BASELINE, STEP, clamp } from './constants'
+import { BASELINE, RADIUS, STEP, clamp } from './constants'
 import type { InputProvider } from './input'
-import { createBall, drive, integrate, intersect, length, rebound, vector } from './physics'
+import { SwingWindow, createBall, drive, integrate, intersect, length, rebound, vector } from './physics'
+import type { WorkoutSession } from './workout'
 import type { Sweep } from './physics'
 import { bounce, crossed, fault, matchWon, opposite, out, serverAt, sign } from './rules'
 import type { GameEvent, GameState, InputSample, MatchConfig, PaddleState, Side, SoundEvent } from './types'
@@ -42,6 +43,12 @@ export class GameEngine {
   private tease = false
   private lastPreview = 0
   private queued = false
+  private swing = new SwingWindow()
+  workout?: WorkoutSession
+  get body() { return this.input.body }
+  get motion() { return this.state.config.input === 'motion' || this.state.config.input === 'phone' }
+  get pace() { return this.motion ? clamp(this.state.config.pace ?? 0.72, 0.6, 1) : 1 }
+  setInput(input: InputProvider) { this.input = input; this.swing = new SwingWindow() }
 
   constructor(private input: InputProvider, private emit: (event: GameEvent) => void, opponent: OpponentController = new Opponent(Math.random)) {
     this.opponent = opponent
@@ -54,7 +61,8 @@ export class GameEngine {
     this.emit({ kind, x, z, speed: length(velocity), spin: length(spin) })
   }
 
-  start(config: MatchConfig, demo = false) {
+  start(config: MatchConfig, demo = false, workout?: WorkoutSession) {
+    this.workout = workout
     this.state = initial({ ...config }, demo)
     this.tease = false
     this.queued = false
@@ -96,7 +104,8 @@ export class GameEngine {
     s.reason = ''
     s.serving = true
     s.pending = 'server'
-    s.server = serverAt(s.score.player, s.score.ai, s.config.length)
+    this.swing.reset()
+    s.server = this.workout ? 'ai' : serverAt(s.score.player, s.score.ai, s.config.length)
     s.hitter = s.server
     this.opponent.reset()
     this.tease = false
@@ -113,6 +122,23 @@ export class GameEngine {
     p.y = 1.07 + t * (1 - t) * 0.82 + (demo ? 0.038 * Math.sin(time * 1.8) : 0.008 * Math.sin(time * 4))
   }
 
+  private feed() {
+    const s = this.state
+    if (!this.workout) return
+    const shot = this.workout.feed()
+    const { position: p, spin } = s.ball
+    p.x = s.ai.position.x = 0
+    p.y = s.ai.position.y = 1.03
+    p.z = -BASELINE
+    spin.x = shot.spinX
+    spin.y = shot.spinY
+    drive(s.ball, shot.x, shot.depth, shot.pace, this.trial)
+    s.pending = 'cross'
+    s.serving = false
+    s.phase = 'live'
+    s.elapsed = 0
+    this.strike()
+  }
   private launch() {
     const s = this.state
     const { position: p, velocity: v, spin: w } = s.ball
@@ -161,6 +187,7 @@ export class GameEngine {
       x = side === 'ai' ? 0.26 : clamp(-0.13 + hand.vx * 0.09, -0.4, 0.4)
       if (side === 'player') pace += Math.min(1.4, Math.abs(hand.vy))
     } else if (side === 'player') {
+      this.workout?.contact(hand.swing, s.rally, p.x)
       const brush = Math.hypot(hand.vx, hand.vy)
       const lift = clamp(hand.vy * 0.56, -1, 1)
       w.x = -50 - lift * 345
@@ -168,8 +195,17 @@ export class GameEngine {
       x = clamp(p.x * 0.28 + (p.x - s.player.position.x) * 1.6 + hand.vx * 0.17, -0.7, 0.7)
       pace = 5.15 + Math.min(5.8, brush * 1.45) + (hand.pressed ? 1.85 : 0)
       depth = clamp(0.8 + 0.074 * brush + (hand.pressed ? 0.12 : 0), 0.75, 1.22)
+      if (hand.swing) {
+        const { spin, speed, vx, vy } = hand.swing
+        const rotation = clamp(80 + Math.abs(vy) * 72, 90, 360)
+        w.x = spin === 'Topspin' ? -rotation : spin === 'Slice' ? rotation * 0.74 : -38
+        w.y = clamp(-vx * (spin === 'Sidespin' ? 85 : 28), -320, 320)
+        pace = clamp(4.2 + speed * 1.24, 4.6, 11.4)
+        depth = clamp(0.73 + speed * 0.075, 0.76, 1.21)
+        x = clamp(p.x * 0.34 + vx * 0.14, -0.65, 0.65)
+      }
     } else {
-      const shot = this.opponent.shot(s)
+      const shot = this.workout?.feed() ?? this.opponent.shot(s)
       x = shot.x
       depth = shot.depth
       pace = shot.pace
@@ -196,22 +232,34 @@ export class GameEngine {
       const approach = clamp((p.z - 0.14) / 1.19, 0, 1)
       const range = s.demo ? 1.5 : s.config.mode === 'rally' || s.config.difficulty === 'Chill' ? 0.32 : 0.24
       const reach = clamp(1.45 - Math.abs(x - p.x) / range, 0, 1)
-      x += (p.x - x) * approach * reach * (s.demo ? 1 : 0.63)
-      y += (p.y + v.y * 0.012 - y) * approach * (s.demo ? 1 : 0.88)
+      if (!this.motion) x += (p.x - x) * approach * reach * (s.demo ? 1 : 0.63)
+      y += (p.y + v.y * 0.012 - y) * approach * (s.demo ? 1 : this.motion ? 0.44 : 0.88)
     }
     if (s.phase === 'live' && !returning) this.opponent.update(s.ball, profile, dt)
     track(s.player, x, y, 6.8, dt)
-    track(s.ai, this.opponent.x, this.opponent.y, s.demo ? 3 : profile.speed, dt)
+    track(s.ai, this.opponent.x, this.opponent.y, s.demo ? 3 : this.workout ? 4.4 : profile.speed, dt)
   }
 
   private flight(hand: InputSample, dt: number) {
     const s = this.state
     const { position: p, velocity: v } = s.ball
     const receiver = opposite(s.hitter)
+    const gesturing = receiver === 'player' && this.motion && s.pending === 'return'
+    const waiting = gesturing && this.swing.waiting
     Object.assign(this.prev, p)
-    integrate(s.ball, dt)
+    if (!waiting) integrate(s.ball, dt)
     const radius = receiver === 'ai' ? 0.101 : 0.124
-    intersect(this.prev, p, s[receiver], radius, this.contact)
+    intersect(this.prev, p, gesturing ? null : s[receiver], radius, this.contact)
+    if (gesturing && this.contact.kind === 'none') {
+      const plane = s.player.position.z - RADIUS
+      if (!waiting && this.prev.z < plane && p.z >= plane) {
+        p.z = plane
+        this.swing.cross()
+      }
+      const swing = this.swing.contact(p, s.player.position, dt / this.pace)
+      if (swing) this.hit('player', { ...hand, swing })
+      else if (waiting && !this.swing.waiting) out(s)
+    }
     const { kind, t } = this.contact
     if (kind !== 'none' && kind !== 'cross') {
       p.x = this.prev.x + (p.x - this.prev.x) * t
@@ -246,13 +294,18 @@ export class GameEngine {
 
   private step(dt: number) {
     const s = this.state
-    const hand = this.input.read(dt)
+    const hand = this.input.read(dt / this.pace)
+    if (this.motion) this.swing.sample(hand, dt / this.pace)
     s.time += dt
     s.elapsed += dt
     this.hands(hand, dt)
     switch (s.phase) {
       case 'ready':
         this.placeBall()
+        if (this.workout) {
+          if (s.elapsed >= 0.72 * this.pace) this.feed()
+          break
+        }
         if (this.queued || (s.demo && this.tease && s.elapsed > 0.6) || (s.server === 'ai' && s.elapsed >= 1.1)) {
           s.phase = 'toss'
           s.elapsed = 0
@@ -269,7 +322,7 @@ export class GameEngine {
         const slowed = s.slow > 0
         s.slow = Math.max(0, s.slow - dt)
         if (s.elapsed < 0.32 || slowed) integrate(s.ball, dt * (slowed ? 0.38 : 1))
-        if (s.elapsed > (s.demo ? 0.6 : 1.23)) {
+        if (s.elapsed > (s.demo ? 0.6 : this.workout ? 0.46 * this.pace : 1.23)) {
           if (matchWon(s)) this.finish()
           else { this.ready(); if (!s.demo) this.change() }
         }
@@ -280,7 +333,15 @@ export class GameEngine {
 
   advance(delta: number) {
     if (this.state.paused || this.state.phase === 'gameover') return
-    this.accumulator += clamp(delta, 0, 0.05)
+    const dt = clamp(delta, 0, 0.05)
+    if (this.workout) {
+      this.workout.footwork(this.body?.x)
+      const phase = this.workout.advance(dt)
+      if (phase === 'complete') { this.finish(); return }
+      if (phase) { this.ready(); this.impact(phase); this.change() }
+      if (this.workout.phase === 'rest') return
+    }
+    this.accumulator += dt * this.pace
     while (this.accumulator + 1e-10 >= STEP) {
       this.step(STEP)
       this.accumulator -= STEP

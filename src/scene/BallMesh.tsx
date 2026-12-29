@@ -35,7 +35,7 @@ export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }
     b.visible = s.phase !== 'gameover' && (s.phase !== 'freeze' || s.elapsed < 0.55)
     axis.set(w.x, w.y, w.z)
     const spin = axis.length()
-    if (!s.paused && spin > 0) b.rotateOnWorldAxis(axis.normalize(), Math.min(delta, 0.05) * spin)
+    if (!s.paused && spin > 0) b.rotateOnWorldAxis(axis.normalize(), Math.min(delta, 0.05) * spin * game.pace)
     const d = decal.current
     const h = clamp(p.y - TABLE.top - RADIUS, 0, 0.7)
     d.position.set(p.x, TABLE.top + 0.001, p.z)

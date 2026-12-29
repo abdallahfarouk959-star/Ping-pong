@@ -23,13 +23,14 @@ function Instructions() {
 }
 interface Props {
   help: boolean
+  motion: boolean
   settings: Preferences
   update: Modify
   data: Records
   reset: Action
   close: Action
 }
-export function SettingsDrawer({ help, settings: p, update, data, reset, close }: Props) {
+export function SettingsDrawer({ help, motion: active, settings: p, update, data, reset, close }: Props) {
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -45,8 +46,12 @@ export function SettingsDrawer({ help, settings: p, update, data, reset, close }
         <label className="slider">Sensitivity <output>{p.sensitivity.toFixed(2)}×</output>
           <input type="range" min="0.55" max="1.8" step="0.05" value={p.sensitivity} onChange={e => update({ sensitivity: e.currentTarget.valueAsNumber })} />
         </label>
-        <h3>Camera</h3>
-        <Choice label="Camera" values={cameras} selected={p.camera} select={camera => update({ camera })} />
+        <h3>{active ? 'Motion camera' : 'Camera'}</h3>
+        <Choice label="Camera" values={cameras} selected={active ? p.motionCamera : p.camera}
+          select={camera => update(active ? { motionCamera: camera } : { camera })} />
+        {active && <label className="slider">Game pace <output>{p.pace.toFixed(2)}×</output>
+          <input type="range" min="0.6" max="1" step="0.01" value={p.pace} onChange={e => update({ pace: e.currentTarget.valueAsNumber })} />
+        </label>}
         <h3>Eye height · Table-Level</h3>
         <Choice label="Eye height" values={eyeHeights} selected={p.eyeHeight} select={eyeHeight => update({ eyeHeight })}
           render={v => (v === 160 ? 'Short' : v === 175 ? 'Standard' : 'Tall') + ' · ' + v} />
