@@ -1,0 +1,11 @@
+.room-rating, .score-row { display: flex; justify-content: space-between; gap: 10px; color: #b8c3d0; font-size: 14px }
+.room-rating { padding-bottom: 12px; border-bottom: var(--hair) }
+.join-row { display: grid; grid-template-columns: 1fr .85fr 1.55fr; gap: 8px }
+.join-row input { text-transform: uppercase; font-weight: 660; letter-spacing: .07em }
+.lobby .secondary:disabled { opacity: .48 }
+.offline-box { background: #080c1166; display: grid; gap: 6px; font-size: 13px; padding: 12px; border-radius: 10px }
+.offline-box strong { color: #ffc990 }
+.app .offline-box .quiet { justify-content: start; margin: 0; padding: 0; font-size: 13px; color: white; text-decoration: underline }
+.lobby .choice button { font-size: 13px }
+.lobby .join-row button { font-size: 14px }
+@media(max-width: 500px) { .lobby .choice button, .lobby .join-row button { font-size: 12px } }

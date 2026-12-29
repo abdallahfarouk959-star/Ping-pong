@@ -1,3 +1,4 @@
+import { MultiplayerClient } from './net/multiplayerClient'
 import { ControllerBridge } from './net/controllerBridge'
 import { pairingCode } from './net/controllerProtocol'
 import { PhoneInputProvider } from './core/phoneInput'
@@ -22,6 +23,7 @@ export class StudioSession {
   readonly motion: MotionSession
   readonly phone = new PhoneInputProvider()
   readonly bridge: ControllerBridge
+  readonly online: MultiplayerClient
   code = pairingCode()
   records = readRecords()
   progress = readProgress()
@@ -33,6 +35,16 @@ export class StudioSession {
 
   constructor(readonly notify: () => void) {
     this.motion = new MotionSession(this.game, notify)
+    this.online = new MultiplayerClient({ notify, start: () => {
+      const input = this.online.input
+      this.kind = input
+      this.game.setInput(this.provider)
+      this.game.network = this.online
+      this.game.start({ mode: 'match', length: 11, difficulty: 'Club', color: 'crimson', input })
+    }, sound: e => {
+      this.audio.play(e); this.impacts.hit(e)
+      if (e.kind === 'paddle' && e.z > 0 && this.kind === 'phone') this.bridge.send({ type: 'impact' })
+    } }, this.input)
     this.bridge = new ControllerBridge({ role: 'host', onData: data => {
       if (data.type === 'sensor') this.phone.sensor(data)
       if (data.type === 'trigger' && this.kind === 'phone') {
@@ -52,7 +64,7 @@ export class StudioSession {
       if (!s.demo || event.kind === 'paddle' || event.kind === 'table') this.audio.play(event)
       return
     }
-    if (this.bridge.status !== 'Loopback' && !this.motion.demo && !s.demo && (event.kind === 'finish' || s.phase === 'freeze')) {
+    if (!this.game.network && this.bridge.status !== 'Loopback' && !this.motion.demo && !s.demo && (event.kind === 'finish' || s.phase === 'freeze')) {
       this.records = record(this.records, s, event.kind === 'finish')
       save('records', this.records)
       const w = this.game.workout
@@ -73,10 +85,19 @@ export class StudioSession {
     }
     this.notify()
   }
+  selectOnline(kind: InputMode) {
+    if (kind === 'pointer') { this.motion.stop(); this.unpair() }
+    if (kind === 'motion') this.unpair()
+    this.provider = kind === 'phone' ? this.phone : kind === 'motion' && this.motion.input ? this.motion.input : this.input
+    this.phone.reset()
+    this.online.select(kind, this.provider)
+    this.notify()
+  }
   private reset() {
     this.input.reset(); this.input.move(0, 0, 0); this.impacts.reset()
   }
   start(p: Preferences, provider: InputProvider = this.input, kind: InputMode = 'pointer', plan?: WorkoutPlan, ghost?: Ghost) {
+    this.online.close(); this.game.network = undefined
     this.best = undefined
     if (kind !== 'phone') this.unpair()
     if (kind === 'pointer') this.motion.stop()
@@ -94,11 +115,12 @@ export class StudioSession {
     this.bridge.close(); this.phone.footwork = undefined; this.phone.reset()
   }
   exit() {
+    this.game.network = undefined; this.online.close(); this.online.select('pointer', this.input)
     this.unpair()
     this.motion.stop()
     this.reset()
     this.provider = this.input; this.kind = 'pointer'; this.plan = undefined
     this.game.setInput(this.input); this.game.landing()
   }
-  dispose() { this.unpair(); this.motion.stop(); this.audio.dispose() }
+  dispose() { this.online.close(); this.unpair(); this.motion.stop(); this.audio.dispose() }
 }

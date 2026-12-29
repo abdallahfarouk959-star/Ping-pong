@@ -1,0 +1,25 @@
+{
+  "name": "velox-relay",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node22 --packages=external --format=esm --outfile=dist/index.mjs",
+    "serve": "node dist/index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.0",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

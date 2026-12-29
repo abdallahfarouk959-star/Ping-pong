@@ -7,6 +7,7 @@ import { AnalysisActions, type AnalysisActionsProps } from './AnalysisActions'
 import { ghostLabel } from '../core/ghost'
 import { SkeletonPip } from './SkeletonPip'
 import { TouchlessButton } from './TouchlessButton'
+import { NetworkStats } from './OnlineModal'
 import { WorkoutHud } from './WorkoutHud'
 import { FullscreenButton } from './FullscreenButton'
 
@@ -20,6 +21,8 @@ interface Props extends AnalysisActionsProps {
   panel: boolean
 }
 export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit, settings, summary, panel }: Props) {
+  const online = session.game.network
+  const rival = online ? 'Rival' : 'AI'
   const tracker = session.motion
   const workout = session.game.workout
   const active = !!tracker.input
@@ -31,34 +34,34 @@ export function GameHud({ session, coach, ghosts, state: s, pause, rematch, exit
     {active && <SkeletonPip motion={tracker} />}
     {workout && <WorkoutHud workout={workout} />}
     {active && !s.paused && <div className="dwell-actions" data-controls>
-      <TouchlessButton label="Pause" motion={tracker} action={pause} />
+      {!online && <TouchlessButton label="Pause" motion={tracker} action={pause} />}
       {server && s.phase === 'ready' && <TouchlessButton label="Serve" motion={tracker} action={() => session.game.serve()} />}
     </div>}
     <header className="bar" inert={s.paused}>
       <Brand />
       <div className="score glass" aria-live="polite">
         {practice ? <><span>Rally</span><strong>{s.rally}</strong><span>Best</span><strong>{s.stats.longest}</strong></> : <>
-          <span>{server && <i />} You</span><strong>{s.score.player}</strong><small>–</small><strong>{s.score.ai}</strong><span>AI {!server && <i />}</span>
+          <span>{server && <i />} You</span><strong>{s.score.player}</strong><small>–</small><strong>{s.score.ai}</strong><span>{rival} {!server && <i />}</span>
         </>}
       </div>
       <div className="actions" data-controls>
         <FullscreenButton />
-        {!active && <IconButton onClick={pause} label="Pause"><Pause /></IconButton>}
-        <IconButton onClick={settings} label="Settings"><Settings2 /></IconButton>
+        {!active && !online && <IconButton onClick={pause} label="Pause"><Pause /></IconButton>}
+        {!online && <IconButton onClick={settings} label="Settings"><Settings2 /></IconButton>}
         <IconButton onClick={practice ? summary : exit} label={practice ? 'End rally' : 'Exit match'}>{practice ? <Check /> : <LogOut />}</IconButton>
       </div>
     </header>
-    <div className="hud-meta">{workout ? workout.plan.mode === 'Ball Machine' ? workout.plan.target ? 'Coach target' : workout.plan.drill : workout.plan.mode : s.config.difficulty + ' ' + (s.config.style ?? '')}<span>·</span>{practice ? 'Practice' : deuce ? s.score.ai === s.score.player ? 'Deuce' : 'Advantage ' + (s.score.ai > s.score.player ? 'AI' : 'You') : 'First to ' + s.config.length}</div>
+    <div className="hud-meta">{online ? <>Room {session.online.room?.code}<NetworkStats client={session.online} /></> : workout ? workout.plan.mode === 'Ball Machine' ? workout.plan.target ? 'Coach target' : workout.plan.drill : workout.plan.mode : s.config.difficulty + ' ' + (s.config.style ?? '')}<span>·</span>{practice ? 'Practice' : deuce ? s.score.ai === s.score.player ? 'Deuce' : 'Advantage ' + (s.score.ai > s.score.player ? rival : 'You') : 'First to ' + s.config.length}</div>
     <div className="telemetry">
       {!practice && <div><b>{s.rally}</b> Rally</div>}
       <div><motion.b key={s.speed + '-' + s.rally} initial={s.speed > 28 ? { scale: 1.25, color: '#ff565b' } : false}
         animate={{ scale: 1, color: '#eceff4' }} transition={spring}>{s.speed}</motion.b> km/h</div>
     </div>
     {!s.paused && !workout && !active && s.phase === 'ready' && <motion.div className="serve glass" initial={{ opacity: 0, y: 5, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }}>
-      {server ? s.config.input === 'phone' ? 'Tap Serve / Trigger or Space' : <><span className="desktop-copy">Click or Space to serve</span><span className="touch-copy">Tap to serve</span></> : 'AI to serve'}
+      {server ? s.config.input === 'phone' ? 'Tap Serve / Trigger or Space' : <><span className="desktop-copy">Click or Space to serve</span><span className="touch-copy">Tap to serve</span></> : rival + ' to serve'}
     </motion.div>}
     {s.phase === 'freeze' && !s.paused && <div className="point glass" aria-live="polite">
-      {practice ? s.rally + (s.rally === 1 ? ' return' : ' returns') : s.point === 'player' ? 'Your point' : 'AI point'} <span>{s.reason}</span>
+      {practice ? s.rally + (s.rally === 1 ? ' return' : ' returns') : s.point === 'player' ? 'Your point' : rival + ' point'} <span>{s.reason}</span>
     </div>}
     {s.paused && !panel && <div className="scrim" data-controls>
       <section className="card glass" role="dialog" aria-modal="true" aria-label="Pause menu">

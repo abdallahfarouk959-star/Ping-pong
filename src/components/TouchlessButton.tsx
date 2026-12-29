@@ -38,7 +38,7 @@ export function TouchlessButton({ label, action, motion }: { label: string; acti
     }, 40)
     return () => clearInterval(timer)
   }, [motion, label])
-  return <button ref={button} className="dwell" onClick={action} aria-label={label + ' · hover 0.8 seconds'}>
+  return <button ref={button} className="dwell" onClick={action} title="Hover the hand ring for 0.8 seconds">
     <svg viewBox="0 0 40 40" aria-hidden><circle cx="20" cy="20" r="17" /><circle ref={arc} cx="20" cy="20" r="17" pathLength="100" strokeDasharray="100" strokeDashoffset="100" /></svg>{label}
   </button>
 }

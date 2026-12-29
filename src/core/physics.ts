@@ -51,13 +51,13 @@ export class SwingWindow {
   private grace = 0
   get waiting() { return this.grace > 0 }
   reset() { this.grace = 0; this.age = Infinity; this.swing = undefined }
-  sample(hand: Readonly<InputSample>, dt: number) {
+  sample(hand: Readonly<InputSample>, dt: number, dir = 1) {
     this.age += dt
     if (hand.swing && hand.swing.id !== this.id) {
       this.id = hand.swing.id
       this.age = 0
       this.swing = hand.swing
-      this.x = hand.x
+      this.x = hand.x * dir
       this.y = hand.y + 1.025
     }
   }

@@ -80,6 +80,8 @@ export function SettingsDrawer({ help, motion: active, settings: p, update, data
             <input type="range" min="0" max="1" step="0.01" value={p.volume} onChange={e => update({ volume: e.currentTarget.valueAsNumber })} />
           </label>
         </div>
+        <label className="relay-field">Server address<input className="field" placeholder="/ws or wss://your-server" value={p.serverUrl} maxLength={512}
+          onChange={e => update({ serverUrl: e.currentTarget.value })} /></label>
         <h3>Local records</h3>
         <dl><div><dt>Best rally</dt><dd>{data.best}</dd></div>
           {difficulties.map(d => <div key={d}><dt>{d}</dt><dd>{data.results[d][0]} W · {data.results[d][1]} L</dd></div>)}

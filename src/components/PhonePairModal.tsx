@@ -5,8 +5,8 @@ import type { StudioSession } from '../session'
 import { controllerLink, serverCommand, serverUrl } from '../net/endpoint'
 import { Close, type Action } from './ui'
 
-export function PhonePairModal({ session, server, save, close, play }: {
-  session: StudioSession; server: string; save: (url: string) => void; close: Action; play: (hybrid: boolean) => void
+export function PhonePairModal({ session, server, save, close, play, online }: {
+  session: StudioSession; server: string; save: (url: string) => void; close: Action; play: (hybrid: boolean) => void; online: Action
 }) {
   const { bridge, code } = session
   const [custom, setCustom] = useState(server || import.meta.env.VITE_GAME_SERVER_URL || '/ws')
@@ -35,6 +35,7 @@ export function PhonePairModal({ session, server, save, close, play }: {
     {bridge.paired ? <button className="primary" onClick={() => play(hybrid)}><Smartphone />{hybrid ? 'Calibrate webcam' : 'Play with phone'}</button> :
       bridge.status === 'Disconnected' ? <button className="primary" disabled={!url} onClick={() => { save(custom); bridge.connect(url, code, peer) }}>Start pairing</button> :
         <p>Open the controller link on your phone. Keep this tab open.</p>}
+    {bridge.paired && !hybrid && bridge.status !== 'Loopback' && <button className="secondary" onClick={online}>Use in online match</button>}
     {bridge.status === 'Disconnected' ? <button className="secondary" onClick={() => bridge.loopback()}>Simulate controller</button> :
       <button className="secondary" onClick={() => { bridge.close(); session.notify() }}>Disconnect</button>}
   </section></div>

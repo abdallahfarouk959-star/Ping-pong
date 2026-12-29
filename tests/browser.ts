@@ -4,9 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { preview } from 'vite'
+import { peer, startRelay } from './relayFixture'
 
 const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
+const relay = await startRelay()
+const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false,
+  proxy: { '/ws': { target: relay.url, ws: true } } }, logLevel: 'error' })
 const url = server.resolvedUrls!.local[0]
 let browser: Browser | undefined
 const errors: string[] = []
@@ -23,7 +26,8 @@ async function shot(page: Page, name: string) {
   if (process.env.DEBUG_VELOX) await page.screenshot({ path: join(tmpdir(), 'velox-' + name + '.png') })
 }
 try {
-  browser = await chromium.launch({ headless: true, executablePath: existsSync(chrome) ? chrome : undefined,
+  assert.ok(existsSync(chrome), 'Installed Chrome required; set CHROME_PATH to its executable.')
+  browser = await chromium.launch({ headless: true, executablePath: chrome,
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--disable-background-networking', '--disable-crash-reporter'] })
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
   const page = await context.newPage()
@@ -46,6 +50,7 @@ try {
     }
   }
   await click('Table-Level (Real)')
+  await click('Free Cursor')
   await click('Close')
   await click('Start Match')
   await page.getByText('Click or Space to serve').waitFor()
@@ -99,7 +104,28 @@ try {
   await page.getByText('Workout recap').waitFor()
   await click('Exit')
   await page.getByText('Motion Workout', { exact: true }).waitFor()
-  await click('Phone')
+  await click('Online / Phone')
+  await page.getByText('Offline / No Server Connected').waitFor()
+  await page.getByText('Local Elo · 1200').waitFor()
+  await click('Use local relay · /ws')
+  await click('Create room')
+  await page.getByText('Waiting for player two', { exact: true }).waitFor()
+  const roomTitle = await page.getByRole('heading', { name: /^Room / }).innerText()
+  const rival = await peer(relay.url)
+  try {
+    rival.send({ type: 'join', code: roomTitle.slice(5), input: 'pointer' })
+    await rival.next('room')
+    await page.getByText('Both players connected', { exact: true }).waitFor()
+    await click('Ready')
+    rival.send({ type: 'ready' })
+    await page.getByText('Click or Space to serve').waitFor()
+    await page.keyboard.press('Space')
+    await rival.next('snapshot', s => s.phase === 'live')
+    await page.getByRole('button', { name: 'Exit match', exact: true }).waitFor()
+    await click('Exit match')
+  } finally { await rival.close() }
+  await click('Online / Phone')
+  await click('Pair phone racket')
   await click('Simulate controller')
   await page.getByText('Loopback', { exact: true }).waitFor()
   await page.waitForTimeout(1350)
@@ -123,4 +149,5 @@ try {
 } finally {
   await browser?.close()
   await server.close()
+  await relay.close()
 }

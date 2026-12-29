@@ -8,6 +8,7 @@ import { useMouseCapture } from './core/mouseCapture'
 import { FullscreenButton, toggleFullscreen } from './components/FullscreenButton'
 import { dailyDrill } from './storage/progression'
 import { defaultPlan, type WorkoutPlan } from './core/workout'
+import { OnlineModal, NetworkNotice } from './components/OnlineModal'
 import { AnalysisActions } from './components/AnalysisActions'
 import { ReplayOverlay } from './components/ReplayOverlay'
 import { CoachPanel } from './components/CoachPanel'
@@ -32,8 +33,8 @@ const PhonePairModal = lazy(() => import('./components/PhonePairModal').then(m =
 export default function App() {
   const reduced = !!useReducedMotion()
   const [settings, setSettings] = useState(readSettings)
-  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | 'drills' | 'coach' | 'ghosts' | 'phone' | 'hybrid' | null>(
-    location.hash.startsWith('#ghost=') ? 'ghosts' : null)
+  const [drawer, showDrawer] = useState<'settings' | 'help' | 'motion' | 'drills' | 'coach' | 'ghosts' | 'phone' | 'hybrid' | 'online' | 'onlineCamera' | null>(
+    location.hash.startsWith('#ghost=') ? 'ghosts' : location.hash.startsWith('#room=') ? 'online' : null)
   const [challenge, setChallenge] = useState<Ghost>()
   const [plan, setPlan] = useState<WorkoutPlan>()
   const [lost, setLost] = useState(false)
@@ -46,6 +47,10 @@ export default function App() {
   const analysis = game.shots.shots.length ? game.shots : session.analysis
   const actions = { session, coach: () => showDrawer('coach'), ghosts: () => showDrawer('ghosts') }
   const closeDrawer = () => {
+    if (drawer === 'online' || drawer === 'onlineCamera') {
+      session.exit()
+      if (location.hash.startsWith('#room=')) history.replaceState(null, '', location.pathname + location.search)
+    }
     if (drawer === 'ghosts' && location.hash.startsWith('#ghost=')) history.replaceState(null, '', location.pathname + location.search)
     if (drawer === 'motion' || drawer === 'hybrid') motion.stop()
     if (drawer === 'phone' || drawer === 'hybrid') session.unpair()
@@ -70,9 +75,13 @@ export default function App() {
     const next: Preferences = challenge.id === 'club' ? { ...settings, mode: 'match', style: 'Chopper', difficulty: 'Club' } : { ...settings, mode: 'rally' }
     setSettings(next); showDrawer(null); session.start(next); capture.request()
   }
-  const start = () => { session.rematch(settings); capture.request() }
-  const exit = () => session.exit()
+  const start = () => { if (game.network) session.online.ready(); else session.rematch(settings); capture.request() }
+  const exit = () => {
+    session.exit(); showDrawer(null)
+    if (location.hash.startsWith('#room=')) history.replaceState(null, '', location.pathname + location.search)
+  }
   const pause = () => {
+    if (game.network) return
     input.reset()
     if (s.paused) { game.resume(); capture.request() }
     else { capture.release(); game.pause() }
@@ -89,8 +98,13 @@ export default function App() {
     motion.forgiveness = settings.forgiveness
   }, [settings, audio])
   useEffect(() => () => session.dispose(), [session])
+  useEffect(() => { if (game.network && drawer === 'online') showDrawer(null) }, [game.network, drawer])
   useEffect(() => {
-    const changed = () => { if (location.hash.startsWith('#ghost=')) { game.pause(); showDrawer('ghosts') } }
+    const changed = () => {
+      if (game.network) return
+      if (location.hash.startsWith('#ghost=')) { game.pause(); showDrawer('ghosts') }
+      if (location.hash.startsWith('#room=') && game.state.demo) showDrawer('online')
+    }
     window.addEventListener('hashchange', changed)
     return () => window.removeEventListener('hashchange', changed)
   }, [game])
@@ -116,7 +130,7 @@ export default function App() {
       audio.unlock()
       if (e.code === 'KeyM') update({ sound: !settings.sound })
       if (s.demo) return
-      if (e.code === 'KeyR') start()
+      if (e.code === 'KeyR' && (!game.network || s.phase === 'gameover')) start()
       if ((e.code === 'KeyP' || e.code === 'Escape' && !s.paused && !document.pointerLockElement) && s.phase !== 'gameover') pause()
       if (e.code === 'Space') {
         if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
@@ -168,7 +182,7 @@ export default function App() {
         </header>}
         <AnimatePresence>
           {game.playback ? <ReplayOverlay key="replay" player={game.playback} refresh={redraw} close={() => game.watch()} /> :
-          s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => setup()} drills={() => showDrawer('drills')} phone={() => showDrawer('phone')} /> :
+          s.demo ? <LandingOverlay key="landing" settings={settings} update={update} start={start} workout={() => setup()} drills={() => showDrawer('drills')} phone={() => showDrawer('online')} /> :
             s.phase === 'gameover' ? <MatchSummary key="summary" {...actions} state={s} rematch={start} exit={exit} /> :
             <GameHud key="hud" {...actions} state={s} pause={pause} rematch={start} exit={exit} settings={openSettings} summary={() => game.finish()} panel={!!drawer} />}
         </AnimatePresence>
@@ -177,7 +191,13 @@ export default function App() {
         motion={activeMotion} update={update} data={session.records} progress={session.progress} reset={() => {
           session.records = emptyRecords(); save('records', session.records); redraw()
         }} close={closeDrawer} />}</AnimatePresence>
-      {drawer === 'phone' && <PhonePairModal session={session} server={settings.serverUrl} save={serverUrl => update({ serverUrl })} close={closeDrawer}
+      {drawer === 'online' && !game.network && <OnlineModal session={session} close={closeDrawer} server={settings.serverUrl}
+        save={serverUrl => update({ serverUrl })} motion={() => showDrawer('onlineCamera')} phone={() => { motion.stop(); showDrawer('phone') }} />}
+      {game.network && !session.online.connected && session.online.room?.stage !== 'finished' && <NetworkNotice session={session} leave={exit} />}
+      {drawer === 'onlineCamera' && <CalibrationView online motion={motion} pace={0.78} setPace={() => {}}
+        close={closeDrawer} play={() => { session.selectOnline('motion'); showDrawer('online') }}
+        mouse={() => { session.selectOnline('pointer'); showDrawer('online') }} />}
+      {drawer === 'phone' && <PhonePairModal online={() => { session.selectOnline('phone'); showDrawer('online') }} session={session} server={settings.serverUrl} save={serverUrl => update({ serverUrl })} close={closeDrawer}
         play={hybrid => {
           audio.unlock()
           if (hybrid) showDrawer('hybrid')

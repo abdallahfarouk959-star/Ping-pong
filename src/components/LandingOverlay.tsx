@@ -36,7 +36,7 @@ export function LandingOverlay({ settings: p, update, start, workout, drills, ph
       </div>
       <Primary action={start}>{rally ? 'Start Rally' : 'Start Match'}</Primary>
       <div className="mode-actions"><button className="secondary mode-link" onClick={workout}>Motion Workout</button>
-        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button><button className="secondary mode-link" onClick={phone}>Phone</button></div>
+        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button><button className="secondary mode-link" onClick={phone}>Online / Phone</button></div>
       <div className="hint"><Mouse size={15} /><span>Move to position · Sweep to drive &amp; spin · Click/Space to serve</span></div>
       <div className="touch-hint">Drag to position · Swipe to spin · Tap to serve</div>
     </motion.div>

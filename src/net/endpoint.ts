@@ -1,4 +1,4 @@
-export const serverCommand = 'npm --prefix server install && npm --prefix server start'
+export const serverCommand = 'npm --prefix server ci; npm --prefix server start'
 export function serverUrl(raw: string, page = location.href) {
   const current = new URL(page)
   const value = raw.trim() || import.meta.env?.VITE_GAME_SERVER_URL || ''
