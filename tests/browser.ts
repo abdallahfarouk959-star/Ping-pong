@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright-core'
@@ -7,10 +7,13 @@ import { preview } from 'vite'
 import { peer, startRelay } from './relayFixture'
 
 const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const artifactDirectory = join(tmpdir(), 'velox-v2-smoke')
+mkdirSync(artifactDirectory, { recursive: true })
 const relay = await startRelay()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false,
   proxy: { '/ws': { target: relay.url, ws: true } } }, logLevel: 'error' })
 const url = server.resolvedUrls!.local[0]
+assert.ok(Array.isArray(server.config.preview.allowedHosts) && server.config.preview.allowedHosts.includes('.trycloudflare.com'))
 let browser: Browser | undefined
 const errors: string[] = []
 function listen(page: Page) {
@@ -23,7 +26,7 @@ function listen(page: Page) {
   page.on('requestfailed', r => console.log('Request failed', r.url(), r.failure()?.errorText))
 }
 async function shot(page: Page, name: string) {
-  if (process.env.DEBUG_VELOX) await page.screenshot({ path: join(tmpdir(), 'velox-' + name + '.png') })
+  if (process.env.DEBUG_VELOX) await page.screenshot({ path: join(artifactDirectory, name + '.png') })
 }
 try {
   assert.ok(existsSync(chrome), 'Installed Chrome required; set CHROME_PATH to its executable.')
@@ -39,7 +42,39 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await page.waitForTimeout(950)
   await shot(page, 'landing')
+  for (const [width, height] of [[1280,720], [1440,900], [390,844]]) {
+    await page.setViewportSize({ width, height })
+    const overflow = await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('.bar button,.setup button')]
+      .filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 }).map(b => b.textContent || b.ariaLabel))
+    assert.deepEqual(overflow, [], 'Clipped primary controls at ' + width + '×' + height)
+    await shot(page, 'responsive-' + width)
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await click('Enter fullscreen')
+  await page.waitForFunction(() => !!document.fullscreenElement)
+  await page.keyboard.press('f')
+  await page.waitForFunction(() => !document.fullscreenElement)
+  await click('Start Match')
+  await page.waitForFunction(() => !!document.pointerLockElement)
+  const captured = await page.evaluate(() => {
+    const element = document.pointerLockElement!
+    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 100, movementY: -30, bubbles: true }))
+    return { canvas: element.tagName, cursor: document.documentElement.classList.contains('custom-pointer') }
+  })
+  assert.equal(captured.canvas, 'CANVAS'); assert.equal(captured.cursor, true)
+  await page.evaluate(() => document.exitPointerLock())
+  await page.getByRole('dialog', { name: 'Pause menu' }).waitFor()
+  await click('Resume')
+  await page.waitForFunction(() => !!document.pointerLockElement)
+  await page.evaluate(() => document.exitPointerLock())
+  await page.getByRole('dialog', { name: 'Pause menu' }).waitFor()
+  await click('Return to Studio')
   await click('Settings')
+  await page.getByRole('switch', { name: 'Stats', exact: true }).click()
+  for (const preset of ['Performance', 'Balanced', 'Quality', 'Auto']) {
+    await click(preset)
+    await page.waitForTimeout(150)
+  }
   for (const [arena, id] of [['Training Hall', 'hall'], ['Night Rooftop', 'roof'], ['Dark Studio', 'studio']]) {
     await click(arena)
     if (id !== 'studio') {
@@ -52,6 +87,7 @@ try {
   await click('Table-Level (Real)')
   await click('Free Cursor')
   await click('Close')
+  await page.waitForFunction(() => /Render [1-9]\d* FPS/.test(document.querySelector('.stats-overlay')?.textContent ?? ''))
   await click('Start Match')
   await page.getByText('Click or Space to serve').waitFor()
   await page.waitForTimeout(600)
@@ -119,7 +155,7 @@ try {
     await click('Ready')
     rival.send({ type: 'ready' })
     await page.getByText('Click or Space to serve').waitFor()
-    await page.keyboard.press('Space')
+    await page.locator('canvas').click({ position: { x: 640, y: 400 } })
     await rival.next('snapshot', s => s.phase === 'live')
     await page.getByRole('button', { name: 'Exit match', exact: true }).waitFor()
     await click('Exit match')
@@ -133,17 +169,38 @@ try {
   await click('Play with phone')
   await page.getByText('Tap Serve / Trigger or Space').waitFor()
   await click('Exit match')
-  const phone = await context.newPage()
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Start Match', exact: true }).waitFor()
+  await page.waitForSelector('canvas')
+  await click('Settings')
+  await page.getByRole('button', { name: 'Auto', exact: true }).waitFor()
+  await click('Close')
+  await shot(page, 'offline-reload')
+  const cached = await page.evaluate(async () => {
+    const names = (await caches.keys()).filter(name => name.startsWith('workbox-precache'))
+    const result: string[] = []
+    for (const name of names) result.push(...(await (await caches.open(name)).keys()).map(request => request.url))
+    return result
+  })
+  assert.ok(cached.length > 10)
+  assert.ok(!cached.some(file => /\.task(?:\?|$)|\.wasm(?:\?|$)/.test(file)))
+  assert.ok(!/url:["'][^"']+\.(task|wasm)["']/.test(readFileSync('dist/sw.js', 'utf8')))
+  await context.setOffline(false)
+  const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  const phone = await mobileContext.newPage()
   listen(phone)
   const requests: string[] = []
   phone.on('request', r => requests.push(r.url()))
   await phone.setViewportSize({ width: 390, height: 844 })
-  await phone.goto(url + '?relay=' + encodeURIComponent('wss://relay.example/') + '#controller=ABC234')
+  await phone.goto(url + '#controller=ABC234')
   await phone.getByText('Enable Motion Sensors').waitFor()
   assert.equal(await phone.locator('canvas').count(), 0)
   assert.ok(!requests.some(r => /three-core|three-webgl|fiber-/.test(r)), requests.join(' '))
   await shot(phone, 'phone')
   await phone.close()
+  await mobileContext.close()
+  await context.close()
   assert.deepEqual(errors, [])
   console.log('Browser smoke passed', browser.version())
 } finally {

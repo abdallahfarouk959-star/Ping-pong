@@ -2,6 +2,7 @@ import { cameras, eyeHeights, type CameraPreset, type EyeHeight } from '../scene
 import { defaultConfig } from '../core/engine'
 import { arenas, colors, playstyles, themes, type Arena, type Difficulty, type GameState, type MatchConfig, type Playstyle, type Theme } from '../core/types'
 import { clamp } from '../core/constants'
+import { graphicsModes, type GraphicsMode } from '../scene/quality'
 
 export const difficulties: Difficulty[] = ['Chill', 'Club', 'Pro', 'Nemesis']
 export interface Preferences extends MatchConfig {
@@ -10,6 +11,8 @@ export interface Preferences extends MatchConfig {
   mouseCapture: boolean
   motionDebug: boolean
   forgiveness: number
+  graphics: GraphicsMode
+  stats: boolean
   camera: CameraPreset
   motionCamera: CameraPreset
   eyeHeight: EyeHeight
@@ -26,6 +29,7 @@ export type Records = { best: number; results: Record<Difficulty, [number, numbe
 export const defaults: Preferences = {
   mouseCapture: true,
   motionDebug: false, forgiveness: 0.65,
+  graphics: 'Auto', stats: false,
   ...defaultConfig, serverUrl: '', style: 'All-Rounder', arena: 'Dark Studio', sensitivity: 1, camera: 'Classic', motionCamera: 'Table-Level (Real)', eyeHeight: 175, pace: 0.72, ball: 'White', theme: 'slate', cursor: true, sound: true, volume: 0.65,
 }
 export const emptyRecords = (): Records => ({ best: 0, results: { Chill: [0, 0], Club: [0, 0], Pro: [0, 0], Nemesis: [0, 0] } })
@@ -45,6 +49,7 @@ export function readSettings(): Preferences {
   return {
     mouseCapture: p.mouseCapture !== false,
     motionDebug: p.motionDebug === true, forgiveness: finite(p.forgiveness, 0, 1, 0.65),
+    graphics: graphicsModes.includes(p.graphics) ? p.graphics : 'Auto', stats: p.stats === true,
     serverUrl: typeof p.serverUrl === 'string' ? p.serverUrl.slice(0, 512) : '',
     mode: choice(p.mode, ['match', 'rally']), length: p.length === 7 ? 7 : 11,
     color: choice(p.color, [...colors]), difficulty: difficulties.includes(p.difficulty) ? p.difficulty : 'Club',

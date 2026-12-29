@@ -21,9 +21,11 @@ test('phone requires forward intent and rejects backswing and follow-through ins
   const packet = (time: number, z: number) => grip.packet({ acc: [0,12,z], gyro: null, roll: 0, pitch: 0 }, time)
   p.sensor(packet(0, 10)); assert.equal(p.read(0).swing, undefined)
   p.sensor(packet(50, -10)); const first = p.read(0).swing?.id
+  const initial = { ...p.read(0).swing }
   assert.ok(first)
   p.sensor(packet(100, 10)); p.sensor(packet(200, -10))
   assert.equal(p.read(0).swing?.id, first)
+  assert.deepEqual(p.read(0).swing, initial)
   p.sensor(packet(320, 10)); p.sensor(packet(380, -10))
   assert.notEqual(p.read(0).swing?.id, first)
 })

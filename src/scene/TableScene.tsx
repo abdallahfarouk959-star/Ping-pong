@@ -14,8 +14,11 @@ import { Arenas } from './Arenas'
 import { disposeTextures } from './textures'
 
 import type { MotionSession } from '../vision/motionSession'
+import type { FrameTelemetry } from '../core/telemetry'
+import { resolveGraphics } from './quality'
 
 interface Props {
+  telemetry: FrameTelemetry
   motionSession: MotionSession
   game: GameEngine
   preferences: Preferences
@@ -24,7 +27,8 @@ interface Props {
   onLoss: () => void
   onRestore: () => void
 }
-function World({ game, motionSession, preferences, impacts, reduced, onLoss, onRestore }: Props) {
+function World({ game, motionSession, preferences, impacts, reduced, onLoss, onRestore, telemetry }: Props) {
+  const quality = resolveGraphics(preferences.graphics)
   const gl = useThree(state => state.gl)
   const aspectRatio = useThree(state => state.size.width / state.size.height)
   const rig = useMemo(() => cameraPose(preferences.camera, preferences.eyeHeight, aspectRatio),
@@ -44,6 +48,7 @@ function World({ game, motionSession, preferences, impacts, reduced, onLoss, onR
   }, [gl, onLoss, onRestore])
   useEffect(() => disposeTextures, [])
   useFrame(({ size: { width, height } }, raw) => {
+    telemetry.sample(raw)
     const dt = Math.min(raw, 0.05)
     motionSession.step(performance.now() / 1000)
     game.advance(dt)
@@ -100,17 +105,18 @@ function World({ game, motionSession, preferences, impacts, reduced, onLoss, onR
     <PerspectiveCamera ref={cam} makeDefault manual near={0.04} far={26} />
     <hemisphereLight args={['#e9f1ff', '#626a78', 1.56]} />
     <directionalLight position={[-1.8, 4.2, 3]} color={preferences.arena === 'Training Hall' ? '#ffebd3' : preferences.arena === 'Night Rooftop' ? '#dce6ff' : '#fffdfa'} intensity={2.55} />
-    <Arenas arena={preferences.arena} />
-    <TableMesh theme={preferences.theme} />
+    <Arenas arena={preferences.arena} shadowDetail={quality.shadowDetail} />
+    <TableMesh theme={preferences.theme} shadowDetail={quality.shadowDetail} />
     <group ref={player}><RacketMesh color={preferences.color} /></group>
     <group ref={ai}><RacketMesh color={preferences.color === 'crimson' ? 'carbon' : 'crimson'} /></group>
-    <BallMesh game={game} orange={preferences.ball === 'Orange'} />
+    <BallMesh game={game} orange={preferences.ball === 'Orange'} segments={quality.trailSegments} />
     {game.ghost && <GhostTrail game={game} />}
-    {!game.playback && <Effects impacts={impacts} />}
+    {!game.playback && <Effects impacts={impacts} cap={reduced ? 1 : quality.ringCap} segments={quality.ringSegments} />}
   </>
 }
 export function TableScene(props: Props) {
-  return <Canvas className="world" flat dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+  const quality = resolveGraphics(props.preferences.graphics)
+  return <Canvas className="world" flat dpr={[1, quality.dpr]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
     fallback={<div role="alert">Enable WebGL 2 to play.</div>}>
     <World {...props} />
   </Canvas>

@@ -94,9 +94,10 @@ export class PhoneInputProvider implements InputProvider {
     this.target = clamp(tilt * sensitivity, -1.02, 1.02)
     this.sample.y = this.assist ? 0.04 : clamp(-pitch * 0.006 * sensitivity, -0.225, 0.43)
     this.sample.vx = vx; this.sample.vy = vy
-    const swing = this.detector.detect(time / 1000, this.target * side >= 0 ? 'Forehand' : 'Backhand', forward >= 0.65 ? vx : 0, forward >= 0.65 ? vy : 0, forward >= 0.65 ? vz : 0)
-    if (forward >= 0.65 && time - this.lastSwing >= 300 && swing) {
-      this.sample.swing = swing
+    const intent = forward >= 0.65 && time - this.lastSwing >= 300
+    const swing = this.detector.detect(time / 1000, this.target * side >= 0 ? 'Forehand' : 'Backhand', intent ? vx : 0, intent ? vy : 0, intent ? vz : 0)
+    if (intent && swing) {
+      this.sample.swing = { ...swing }
       this.lastSwing = time
     }
     return true

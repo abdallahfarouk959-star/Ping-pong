@@ -20,6 +20,7 @@ export function LandingOverlay({ settings: p, update, start, workout, drills, ph
       <motion.p variants={reveal}>Take on the AI or practice endless rallies.</motion.p>
     </div>
     <motion.div className="setup" variants={reveal} data-controls>
+      <h2 className="group-label">Quick Match</h2>
       <div className="setup-row"><span>Mode</span>
         <Choice label="Mode" values={['match', 'rally'] as const} selected={p.mode} select={mode => update({ mode })}
           render={value => value === 'match' ? <><Cpu /> vs AI</> : <><Loop /> Rally</>} />
@@ -35,8 +36,8 @@ export function LandingOverlay({ settings: p, update, start, workout, drills, ph
           disabled={rally} render={value => value + ' points'} />
       </div>
       <Primary action={start}>{rally ? 'Start Rally' : 'Start Match'}</Primary>
-      <div className="mode-actions"><button className="secondary mode-link" onClick={workout}>Motion Workout</button>
-        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button><button className="secondary mode-link" onClick={phone}>Online / Phone</button></div>
+      <nav className="mode-actions" aria-label="More ways to play"><button className="secondary mode-link" onClick={workout}>Motion Workout</button>
+        <button className="secondary mode-link" onClick={drills}>Drills &amp; Coach</button><button className="secondary mode-link" onClick={phone}>Online / Phone</button></nav>
       <div className="hint"><Mouse size={15} /><span>Move to position · Sweep to drive &amp; spin · Click/Space to serve</span></div>
       <div className="touch-hint">Drag to position · Swipe to spin · Tap to serve</div>
     </motion.div>

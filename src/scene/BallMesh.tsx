@@ -1,12 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { HALF_L, HALF_W, RADIUS, TABLE, clamp } from '../core/constants'
 import type { GameEngine } from '../core/engine'
 import { ballMap, contactShadow } from './textures'
 
-const segments = 10
-function ribbon() {
+function ribbon(segments: number) {
   const geometry = new BufferGeometry()
   const index: number[] = [], color: number[] = []
   for (let i = 0; i <= segments; i++) {
@@ -20,11 +19,12 @@ function ribbon() {
   geometry.setIndex(index)
   return geometry
 }
-export function BallMesh({ game, orange }: { game: GameEngine; orange: boolean }) {
+export function BallMesh({ game, orange, segments }: { game: GameEngine; orange: boolean; segments: number }) {
   const ball = useRef<Mesh>(null!), trail = useRef<Mesh>(null!)
   const decal = useRef<Mesh<BufferGeometry, MeshBasicMaterial>>(null!)
   const [axis, side, view] = useMemo(() => [new Vector3(), new Vector3(), new Vector3()], [])
-  const path = useMemo(ribbon, [])
+  const path = useMemo(() => ribbon(segments), [segments])
+  useEffect(() => () => path.dispose(), [path])
   useFrame(({ camera }, delta) => {
     const s = game.view
     const { position: p, velocity: v, spin: w } = s.ball

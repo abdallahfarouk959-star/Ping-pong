@@ -6,6 +6,7 @@ import { StudioSession } from './session'
 import { touchOffset } from './core/input'
 import { useMouseCapture } from './core/mouseCapture'
 import { FullscreenButton, toggleFullscreen } from './components/FullscreenButton'
+import { StatsOverlay } from './components/StatsOverlay'
 import { dailyDrill } from './storage/progression'
 import { defaultPlan, type WorkoutPlan } from './core/workout'
 import { OnlineModal, NetworkNotice } from './components/OnlineModal'
@@ -136,7 +137,7 @@ export default function App() {
         if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
         e.preventDefault()
         if (s.phase === 'gameover') start()
-        else game.serve()
+        else { game.serve(); capture.request() }
       }
     }
     window.addEventListener('keydown', key)
@@ -165,7 +166,7 @@ export default function App() {
   return <MotionConfig reducedMotion="user">
     <div className={'app ' + (game.view.demo ? 'home' : 'playing')} onPointerDown={e => { audio.unlock(); point(e) }}
       onPointerMove={point} onPointerUp={() => input.press(false)} onPointerCancel={() => input.reset()}>
-      <TableScene game={game} motionSession={motion} preferences={game.playback ? { ...settings, camera: 'Broadcast Side' } : activeMotion ? { ...settings, camera: settings.motionCamera } : settings} reduced={reduced} impacts={impacts} onLoss={onLoss} onRestore={onRestore} />
+      <TableScene telemetry={session.telemetry} game={game} motionSession={motion} preferences={game.playback ? { ...settings, camera: 'Broadcast Side' } : activeMotion ? { ...settings, camera: settings.motionCamera } : settings} reduced={reduced} impacts={impacts} onLoss={onLoss} onRestore={onRestore} />
       <div className="shade" />
       <div className="interface" inert={!!drawer || lost}>
         {s.demo && !game.playback && <header className="bar">
@@ -221,8 +222,9 @@ export default function App() {
         mouse={plan => { showDrawer(null); session.start(challenge ? { ...settings, mode: 'rally' } : settings, input, 'pointer', plan, challenge) }} />}
       {activeMotion && !drawer && !game.playback && <TouchCursor motion={motion} />}
       {lost && <Recovery lost />}
+      {settings.stats && <StatsOverlay session={session} />}
       {!s.demo && !s.paused && capture.message && <div className="capture-hint" role="status">{capture.message}</div>}
-      <PaddleCursor enabled={(settings.cursor || capture.locked) && !lost && !drawer && !s.paused} color={settings.color} />
+      <PaddleCursor enabled={(settings.cursor || capture.locked) && !lost && !drawer && !s.paused && s.phase !== 'gameover'} color={settings.color} />
     </div>
   </MotionConfig>
 }

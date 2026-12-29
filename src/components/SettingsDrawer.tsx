@@ -9,6 +9,7 @@ import { difficulties, type Preferences, type Records } from '../storage/prefere
 import type { Modify } from './LandingOverlay'
 import { Choice, Close, spring, type Action } from './ui'
 import { FullscreenButton } from './FullscreenButton'
+import { graphicsModes } from '../scene/quality'
 
 function Toggle({ name, value, change }: { name: string; value: boolean; change: Action }) {
   return <button className="toggle" role="switch" aria-checked={value} onClick={change}><span>{name}</span><i /></button>
@@ -48,6 +49,10 @@ export function SettingsDrawer({ help, motion: active, settings: p, update, data
       initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring} className="drawer glass">
       <div className="flex items-center justify-between"><h2>{help ? 'How to play' : 'Settings'}</h2><Close close={close} /></div>
       {help ? <Instructions /> : <>
+        <h3>Graphics Quality</h3>
+        <Choice label="Graphics Quality" values={graphicsModes} selected={p.graphics} select={graphics => update({ graphics })} />
+        <p className="setting-note">Auto uses a conservative preset on devices with 8 GB RAM or fewer than five logical cores.</p>
+        <Toggle name="Stats" value={p.stats} change={() => update({ stats: !p.stats })} />
         <div className="display-action"><span>Fullscreen · F</span><FullscreenButton /></div>
         <h3>Mouse Capture</h3>
         <Choice label="Mouse Capture" values={['Pointer Lock', 'Free Cursor'] as const} selected={p.mouseCapture ? 'Pointer Lock' : 'Free Cursor'} select={v => update({ mouseCapture: v === 'Pointer Lock' })} />

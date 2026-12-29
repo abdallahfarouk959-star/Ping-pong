@@ -14,8 +14,10 @@ import { readRecords, record, save, type Preferences } from './storage/preferenc
 import { progressAfter, readProgress, saveProgress } from './storage/progression'
 import { saveWorkout } from './storage/workoutLog'
 import { MotionSession } from './vision/motionSession'
+import { FrameTelemetry } from './core/telemetry'
 
 export class StudioSession {
+  readonly telemetry = new FrameTelemetry()
   readonly input = new PointerInputProvider()
   readonly audio = new SoundEngine()
   readonly impacts = new Impacts()

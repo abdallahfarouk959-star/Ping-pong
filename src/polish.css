@@ -3,3 +3,19 @@
 .fullscreen-control { display: inline-flex; position: relative }
 .fullscreen-control small { position: absolute; top: 46px; right: 0; width: 200px; padding: 10px; border-radius: 8px; background: #14232b; z-index: 10 }
 .capture-hint { position: absolute; bottom: 2%; left: 50%; translate: -50% 0; max-width: 90%; padding: 6px 12px; border-radius: 8px; background: #0b1018dd; color: #b9dbe8; font-size: 12px; pointer-events: none; text-align: center }
+.stats-overlay { position: absolute; z-index: 2; inset-inline-start: var(--margin); bottom: 12%; white-space: pre-line; pointer-events: none; padding: 8px 12px; background: #071018df; border: 1px solid #92c8dd33; color: #c5ecf4; border-radius: 9px; font: 11px/1.7 monospace }
+.setting-note { color: #8e99a8; font-size: 12px; margin-top: 8px }
+.group-label { color: #c7cdd6; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; margin-bottom: 1px }
+.setup .mode-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: var(--hair); padding-top: 12px; gap: 7px }
+.setup .mode-actions .mode-link { height: 35px; font-size: 12px; font-weight: 500; border-color: #dceaff12; color: #b8c4d3 }
+.setup .mode-actions .mode-link:first-child { grid-column: 1 / -1 }
+@media (max-width: 720px) and (orientation: portrait) {
+  .app .mode-actions .mode-link { font-size: 12px }
+  .stats-overlay { bottom: 16%; font-size: 10px; max-width: 90vw }
+}
+@media (max-height: 760px) and (orientation: landscape) {
+  .setup { margin-block-start: 13px }
+  .setup .mode-actions { padding-top: 7px; gap: 5px }
+  .setup .mode-actions .mode-link { height: 29px; font-size: 11px }
+  .landing { inset-block-start: 55% }
+}

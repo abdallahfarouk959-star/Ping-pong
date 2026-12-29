@@ -97,6 +97,7 @@ const fragmentShader = `
   varying vec2 p;
   uniform sampler2D grain;
   uniform bool birch;
+  uniform float shadowDetail;
   void main() {
     float seams = abs(fract(p.x * 6.) - .5);
     float row = floor(p.x * 6.);
@@ -112,13 +113,13 @@ const fragmentShader = `
     vec2 feet = (q-vec2(.59,.91))*7.;
     vec2 under = p*vec2(1.08,.65);
     vec2 stance = (p-vec2(0.,1.74))*vec2(1.8,3.7);
-    base *= (1.-exp(-dot(feet,feet))*.9) * (1.-exp(-dot(under*under,under*under))*.8) * (1.-exp(-dot(stance,stance))*.4);
+    base *= (1.-exp(-dot(feet,feet))*.9*step(1.,shadowDetail)) * (1.-exp(-dot(under*under,under*under))*.8) * (1.-exp(-dot(stance,stance))*.4*step(2.,shadowDetail));
     gl_FragColor = vec4(base * (.3 + .85*exp(-.049*dot(p,p))), 1.);
   }
 `
-function Court({ birch }: { birch: boolean }) {
+function Court({ birch, shadowDetail }: { birch: boolean; shadowDetail: number }) {
   const backdrop = useBackdrop(birch ? hall : skyline)
-  const uniforms = useMemo(() => ({ grain: { value: noise() }, birch: { value: birch } }), [birch])
+  const uniforms = useMemo(() => ({ grain: { value: noise() }, birch: { value: birch }, shadowDetail: { value: shadowDetail } }), [birch, shadowDetail])
   return <group>
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[28, 28]} />
@@ -141,6 +142,6 @@ function Court({ birch }: { birch: boolean }) {
     </>}
   </group>
 }
-export function Arenas({ arena }: { arena: Arena }) {
-  return arena === 'Dark Studio' ? <Studio /> : <Court birch={arena === 'Training Hall'} />
+export function Arenas({ arena, shadowDetail }: { arena: Arena; shadowDetail: number }) {
+  return arena === 'Dark Studio' ? <Studio shadowDetail={shadowDetail} /> : <Court birch={arena === 'Training Hall'} shadowDetail={shadowDetail} />
 }

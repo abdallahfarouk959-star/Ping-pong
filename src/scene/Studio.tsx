@@ -10,6 +10,7 @@ const vertexShader = `
 `
 const fragmentShader = `
   uniform sampler2D grain;
+  uniform float shadowDetail;
   varying vec2 world;
   void main() {
     vec2 p = world;
@@ -25,12 +26,12 @@ const fragmentShader = `
     float table = exp(-dot(d*d,d*d)) * .89;
     float line = 1. - smoothstep(.006,.014, abs(max(abs(p.x)-1.82, abs(p.y)-2.8)));
     vec3 color = vec3(.118,.141,.166) * (.67 + mottling * .55 + line * .85) * (.83 + .17 * seam);
-    color *= (1.-base)*(1.-table)*(1.-opponent);
+    color *= (1.-base * step(1.,shadowDetail))*(1.-table)*(1.-opponent * step(2.,shadowDetail));
     gl_FragColor = vec4(color, smoothstep(.0,.65,light));
   }
 `
-export function Studio() {
-  const uniforms = useMemo(() => ({ grain: { value: noise() } }), [])
+export function Studio({ shadowDetail }: { shadowDetail: number }) {
+  const uniforms = useMemo(() => ({ grain: { value: noise() }, shadowDetail: { value: shadowDetail } }), [shadowDetail])
   return <mesh renderOrder={-2} rotation-x={-Math.PI / 2}>
     <planeGeometry args={[22, 22]} />
     <shaderMaterial transparent uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} />

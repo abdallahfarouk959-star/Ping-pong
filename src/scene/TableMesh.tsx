@@ -16,7 +16,7 @@ function Mark({ x, z, angle }: { x: number; z: number; angle: number }) {
   </mesh>
 }
 const { top, length, width } = TABLE
-export function TableMesh({ theme }: { theme: Theme }) {
+export function TableMesh({ theme, shadowDetail }: { theme: Theme; shadowDetail: number }) {
   return <group>
     <mesh position-y={top} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[width, length]} />
@@ -35,9 +35,9 @@ export function TableMesh({ theme }: { theme: Theme }) {
       <meshStandardMaterial color="#edf2f6" roughness={0.58} emissive="#a9baca" emissiveIntensity={0.25} />
     </mesh>
     <Bar at={[0, top + 0.005, 0]} size={[1.78, 0.007, 0.004]} color="#090a0b" />
-    <mesh position={[0, top + 0.0004, 0]} rotation-x={-Math.PI / 2}>
+    {shadowDetail > 0 && <mesh position={[0, top + 0.0004, 0]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[2.3, 0.17]} /><meshBasicMaterial map={shadow()} transparent opacity={0.65} depthWrite={false} />
-    </mesh>
+    </mesh>}
     {[-1, 1].map(i => <group key={i}>
       <Bar at={[i * 0.9, top + 0.072, 0]} size={[0.024, 0.189, 0.031]} />
       <Bar at={[i * 0.9, top + 0.145, 0]} size={[0.025, 0.012, 0.033]} color="#D80810" />
